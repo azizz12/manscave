@@ -93,6 +93,15 @@ function retirerBots() {
   bots = []; botsEnPlace = false;
 }
 
+// Les autres pilotes vus par un adversaire : les autres adversaires et le joueur (position le long de la piste + écart latéral)
+function pilotesDevant(b) {
+  const liste = bots.filter(o => o !== b && !o.fini).map(o => ({ s: o.s, lat: o.lat }));
+  if (enVoiture && depart.etat === 'course' && auto.indicePiste !== undefined) {
+    const p = piste[auto.indicePiste];
+    liste.push({ s: sJoueur, lat: (vehicule.position.x - p.x) * p.lx + (vehicule.position.z - p.z) * p.lz });
+  }
+  return liste;
+}
 function majBots(dt) {
   // Les adversaires arrivent sur la grille quand les feux s'allument, et repartent à la fin
   if (depart.etat === 'sequence' && !botsEnPlace) placerBots();
@@ -112,11 +121,18 @@ function majBots(dt) {
     if (b.vrille > 0) {                                 // touché : la voiture tourne sur elle-même
       b.vrille -= dt; b.angleVrille += dt * 13; b.v *= 1 - Math.min(1, dt * 2.5);
     } else if (enCourse) {
-      const vs = vitesseSure(i, b.v, b.specs) * b.niveau * (b.fini ? 0.6 : 1);
-      if (b.v < vs) b.v += (b.specs.accel * 0.9 * (1 - Math.pow(Math.min(1, b.v / b.specs.vmax), 8)) + (b.boost > 0 ? 16 : 0)) * dt;
+      // Aspiration : un autre pilote juste devant, sur la même trajectoire ?
+      b.aspi = 0;
+      for (const autre of pilotesDevant(b)) {
+        const ds = modulo(autre.s - b.s, L_CIRCUIT);
+        if (ds > 3.5 && ds < 34 && Math.abs(autre.lat - b.lat) < 2.6) b.aspi = Math.max(b.aspi, 1 - (ds - 3.5) / 30.5);
+      }
+      if (b.aspi > 0.3) b.voie = clamp(b.lat + (b.lat > 0 ? -3.2 : 3.2), -5, 5);   // dans la roue : il prépare son dépassement
+      const vs = vitesseSure(i, b.v, b.specs) * b.niveau * (b.fini ? 0.6 : 1) * (1 + b.aspi * 0.05);
+      if (b.v < vs) b.v += (b.specs.accel * 0.9 * (1 - Math.pow(Math.min(1, b.v / b.specs.vmax), 8)) + (b.boost > 0 ? 16 : 0) + b.aspi * 6) * dt;
       else b.v -= b.specs.freinage * 0.8 * dt;
       b.v -= 9 * (b.pose ? b.pose.pente : 0) * dt;         // ça ralentit en montée, ça accélère en descente
-      b.v = clamp(b.v, 0, b.specs.vmax * (b.boost > 0 ? 1.18 : 1));
+      b.v = clamp(b.v, 0, b.specs.vmax * (b.boost > 0 ? 1.18 : 1 + b.aspi * 0.06));
       b.angleVrille *= 1 - Math.min(1, dt * 6);
     }
     b.boost = Math.max(0, b.boost - dt); b.bouclier = Math.max(0, b.bouclier - dt);
@@ -540,6 +556,7 @@ function majFps(dtReel) {
   }
 }
 
+let capCamera = 0;                                     // cap lissé suivi par la caméra en voiture
 function boucle() {
   const dtReel = horloge.getDelta();
   const dt = Math.min(dtReel, 0.05);                 // temps écoulé depuis l'image précédente
@@ -563,12 +580,18 @@ function boucle() {
     const freinMain = enJeu && (appuye('freinMain') || freinTactile);
     const lesDeux = enJeu && (appuye('avancer') || touches.arrowup) && (appuye('reculer') || touches.arrowdown);
     const burnout = lesDeux && Math.abs(auto.vitesse || 0) < 6;            // Z + S à l'arrêt : burnout
-    conduire(dt, Math.max(0, avant), lesDeux && !burnout ? 1 : Math.max(0, -avant), cote, freinMain, burnout);
+    // La physique avance par petits pas réguliers (1/120 s) : même comportement quel que soit le nombre d'images par seconde
+    const nPas = Math.max(1, Math.ceil(dt * 120 - 0.01));
+    for (let k = 0; k < nPas; k++) conduire(dt / nPas, Math.max(0, avant), lesDeux && !burnout ? 1 : Math.max(0, -avant), cote, freinMain, burnout);
+    majVentAspiration(dt);
     majAntiLag(dt);   // en roulant : on freine d'abord
     if (!glisse && !regardArriere) angleCamera *= 1 - Math.min(1, dt * 2);   // la caméra revient derrière la voiture
     hauteurCamera = Math.max(0.15, hauteurCamera);
     angleArriere += ((regardArriere ? Math.PI : 0) - angleArriere) * Math.min(1, dt * 11);   // clic droit : on regarde derrière
-    angleVue = auto.cap + angleCamera + angleArriere;
+    // La caméra suit le cap de la voiture avec un léger retard : les virages et les glissades sont plus fluides à l'écran
+    const ecartCap = Math.atan2(Math.sin(auto.cap - capCamera), Math.cos(auto.cap - capCamera));
+    capCamera = Math.abs(ecartCap) > 2 ? auto.cap : capCamera + ecartCap * (1 - Math.exp(-dt * 7));
+    angleVue = capCamera + angleCamera + angleArriere;
     distance = 10.5 + Math.abs(auto.vitesse) * 0.035; hauteurVise = 1.1;   // la caméra recule un peu avec la vitesse
     cibleCamera = vehicule.position;
     majCompteur(dt);
@@ -730,7 +753,7 @@ function boucle() {
       cibleCamera.y + hauteurCam + Math.sin(h) * distance,
       cibleCamera.z + Math.cos(angleVue) * distance * Math.cos(h) + dZ
     );
-    if (modeVoiture) camPos.lerp(cible, Math.min(1, dt * 8));
+    if (modeVoiture) camPos.lerp(cible, 1 - Math.exp(-dt * 11));
     else camPos.copy(cible);                            // à pied : déjà lissé par les angles → la caméra tourne en orbite
     // Un mur entre le joueur et la caméra ? On rapproche la caméra juste devant le mur
     const vise = new THREE.Vector3(cibleCamera.x + dX, cibleCamera.y + hauteurVise, cibleCamera.z + dZ);

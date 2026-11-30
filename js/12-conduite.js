@@ -186,7 +186,11 @@ function conduire(dt, gaz, frein, direction, freinMain, burnout = false) {
   // Accélérateur : une poussée en plus pendant 1,6 s, et on peut dépasser un peu la vitesse max
   auto.boost = Math.max(0, (auto.boost || 0) - dt);
   if (auto.boost > 0) vAvant += 18 * dt;
-  vAvant = clamp(vAvant, VMAX_ARRIERE, auto.boost > 0 ? specs.vmax * 1.18 : specs.vmax + Math.max(0, vAvant - specs.vmax) * (1 - dt * 1.2));
+  // Aspiration : derrière une autre voiture, l'air pousse moins → on gagne de la vitesse (voir majAspiration)
+  const aspiration = auSolVoiture ? majAspiration(dt, vAvant, avX, avZ, drX, drZ) : 0;
+  vAvant += aspiration * 7 * dt;
+  const vMaxPermise = specs.vmax * (auto.boost > 0 ? 1.18 : 1 + aspiration * 0.07);
+  vAvant = clamp(vAvant, VMAX_ARRIERE, vAvant > vMaxPermise ? Math.max(vMaxPermise, vAvant - (vAvant - vMaxPermise) * dt * 1.2) : vMaxPermise);
 
   // Adhérence : chaque voiture a la sienne. La GT glisse un peu si on accélère fort en virage.
   let adherence = specs.adherence;
@@ -195,7 +199,9 @@ function conduire(dt, gaz, frein, direction, freinMain, burnout = false) {
   if (auSolVoiture) vCote -= vCote * Math.min(1, adherence * dt);
 
   // Direction : progressive, et moins vive à grande vitesse
-  auto.braquage += (direction - auto.braquage) * Math.min(1, dt * 8);
+  const vRel = clamp(Math.abs(vAvant) / specs.vmax, 0, 1);
+  const vitesseVolant = direction === 0 ? 9 : 8 - 3.5 * vRel;   // on tourne le volant plus doucement quand on va vite
+  auto.braquage += (direction - auto.braquage) * Math.min(1, dt * vitesseVolant);
   const efficacite = Math.min(1, Math.abs(vAvant) / 6) * Math.sign(vAvant) * (1 - clamp(Math.abs(vAvant) / specs.vmax, 0, 1) * 0.55);
   auto.cap -= auto.braquage * specs.braquage * efficacite * dt * (freinMain ? 1.6 : 1) * (auSolVoiture ? 1 : 0.15);
   if (burnout) auto.cap -= auto.braquage * 1.5 * dt;     // burnout + direction : la voiture pivote sur place (donut)
@@ -217,7 +223,10 @@ function conduire(dt, gaz, frein, direction, freinMain, burnout = false) {
   const autres = voitures.filter(v => v !== voitureActive).map(v => {
     const p = new THREE.Vector3(); v.groupe.getWorldPosition(p);
     return { x: p.x, z: p.z, rayon: 2.0, niveau: niveauDe(p.y) };
-  }).concat(bots.filter(b => b.pose).map(b => ({ x: b.pose.x, z: b.pose.z, rayon: 1.6, niveau: niveauDe(b.pose.y) })));
+  }).concat(bots.filter(b => b.pose).map(b => {        // un adversaire roule : on garde sa vitesse pour un choc « relatif »
+    const t = piste[b.pose.i] || piste[0];
+    return { x: b.pose.x, z: b.pose.z, rayon: 1.6, niveau: niveauDe(b.pose.y), vx: t.tx * b.v, vz: t.tz * b.v };
+  }));
   const liste = obstacles.concat(autres);
   const listePiste = autres.concat(obstaclesPiste());
   const indiceAvant = auto.indicePiste ?? -1;
@@ -238,8 +247,14 @@ function conduire(dt, gaz, frein, direction, freinMain, burnout = false) {
         nx -= (d - cote * lim) * s.lx; nz -= (d - cote * lim) * s.lz;
         const vLat = auto.vx * s.lx + auto.vz * s.lz;
         if (vLat * cote > 0) {
-          auto.vx -= 1.3 * vLat * s.lx; auto.vz -= 1.3 * vLat * s.lz;
-          auto.vx *= 0.96; auto.vz *= 0.96;            // frottement contre le mur
+          // Gros choc : petit rebond. Simple frottement : la voiture glisse le long du mur et s'aligne avec lui
+          const rebond = Math.abs(vLat) > 7 ? 1.25 : 1.04;
+          auto.vx -= rebond * vLat * s.lx; auto.vz -= rebond * vLat * s.lz;
+          const frottement = Math.exp(-(dt / pas) * (1.2 + Math.abs(vLat) * 0.35));
+          auto.vx *= frottement; auto.vz *= frottement;
+          const sens = Math.sign(-Math.sin(auto.cap) * s.tx - Math.cos(auto.cap) * s.tz) || 1;
+          const capMur = Math.atan2(-s.tx * sens, -s.tz * sens);
+          auto.cap += Math.atan2(Math.sin(capMur - auto.cap), Math.cos(capMur - auto.cap)) * Math.min(1, (dt / pas) * 4);
           if (Math.abs(vLat) > 3) choc(Math.abs(vLat) * 1.3, nx + s.lx * cote * 1.05, nz + s.lz * cote * 1.05);
         }
       }
@@ -255,10 +270,14 @@ function conduire(dt, gaz, frein, direction, freinMain, burnout = false) {
       let n1 = -avX, n2 = -avZ;                              // direction pour repousser la voiture
       if (d > 0.0001) { n1 = dx / d; n2 = dz / d; }
       nx += n1 * (min - d); nz += n2 * (min - d);
-      const vitesseImpact = -(auto.vx * n1 + auto.vz * n2);
+      // Vitesse du choc : par rapport à l'obstacle (une voiture qui roule devant nous ne se percute pas comme un mur)
+      const ovx = o.vx || 0, ovz = o.vz || 0, mobile = o.vx !== undefined;
+      const vitesseImpact = -((auto.vx - ovx) * n1 + (auto.vz - ovz) * n2);
       if (vitesseImpact > 0) {                               // rebond
-        auto.vx += 1.35 * vitesseImpact * n1; auto.vz += 1.35 * vitesseImpact * n2;
-        auto.vx *= 0.8; auto.vz *= 0.8;
+        const k = mobile ? 1.15 : 1.35;
+        auto.vx += k * vitesseImpact * n1; auto.vz += k * vitesseImpact * n2;
+        const perte = mobile ? Math.max(0.9, 1 - vitesseImpact * 0.01) : 0.8;
+        auto.vx = ovx + (auto.vx - ovx) * perte; auto.vz = ovz + (auto.vz - ovz) * perte;
         if (vitesseImpact > 2.5) choc(vitesseImpact, nx - n1 * R, nz - n2 * R);
       }
     }
@@ -336,7 +355,12 @@ function conduire(dt, gaz, frein, direction, freinMain, burnout = false) {
     const hDerriere = hauteurSol(nx - avX * 1.5, nz - avZ * 1.5, vehicule.position.y);
     inclinaison = Math.atan2(hDevant - hDerriere, 3);
   }
-  vehicule.rotation.set(inclinaison, auto.cap, roulis, 'YXZ');
+  if (auto.enLair || auto.inclLisse === undefined) { auto.inclLisse = inclinaison; auto.roulisLisse = roulis; }
+  else {
+    const f = Math.min(1, dt * 14);
+    auto.inclLisse += (inclinaison - auto.inclLisse) * f; auto.roulisLisse += (roulis - auto.roulisLisse) * f;
+  }
+  vehicule.rotation.set(auto.inclLisse, auto.cap, auto.roulisLisse, 'YXZ');
 
   // Roues : elles tournent avec la vitesse, et celles de devant braquent
   for (const r of modele.roues) {
@@ -352,6 +376,87 @@ function conduire(dt, gaz, frein, direction, freinMain, burnout = false) {
   modele.rotation.z += (tangage - modele.rotation.z) * Math.min(1, dt * 6);
   if (modele.volant) modele.volant.rotation.z = -auto.braquage * 1.6;   // le volant tourne avec les roues
   auto.vitesse = auto.vx * avX + auto.vz * avZ;          // vitesse réelle après les chocs (pour le compteur)
+}
+
+// =====================================================================
+// L'ASPIRATION (slipstream) : juste derrière une autre voiture, on prend de la vitesse.
+// Plus on reste longtemps dans sa roue, plus on « charge » un élan qu'on garde quelques secondes en déboîtant pour doubler.
+// =====================================================================
+const aspi = { force: 0, charge: 0, elan: 0, affiche: -1 };
+// Les voitures qui roulent devant (adversaires et autres joueurs du même circuit) : position et direction
+function voituresQuiRoulent() {
+  const liste = [];
+  for (const b of bots) if (b.pose && b.v > 10) { const s = piste[b.pose.i] || piste[0]; liste.push({ x: b.pose.x, y: b.pose.y, z: b.pose.z, dx: s.tx, dz: s.tz }); }
+  for (const [id, a] of autresJoueurs) if (a.auto && a.presence.m === 'v' && Math.abs(a.vitesse) > 10 && memeCircuit(a) && id !== passager)
+    liste.push({ x: a.pos.x, y: a.pos.y, z: a.pos.z, dx: -Math.sin(a.cap), dz: -Math.cos(a.cap) });
+  return liste;
+}
+// Renvoie le bonus d'aspiration (0 à 1,3) : la force de l'aspiration + l'élan gardé après avoir déboîté
+function majAspiration(dt, vAvant, avX, avZ, drX, drZ) {
+  let cible = 0;
+  if (vAvant > 16) {
+    const p = vehicule.position;
+    for (const c of voituresQuiRoulent()) {
+      if (Math.abs(c.y - p.y) > 2.5 || c.dx * avX + c.dz * avZ < 0.8) continue;   // même étage, même direction
+      const ex = c.x - p.x, ez = c.z - p.z;
+      const devant = ex * avX + ez * avZ, cote = Math.abs(ex * drX + ez * drZ);
+      if (devant < 3.5 || devant > 34 || cote > 2.6) continue;
+      // Plus on est près et bien aligné, plus ça aspire
+      cible = Math.max(cible, (1 - (devant - 3.5) / 30.5) * 0.55 + 0.45 * (1 - cote / 2.6));
+    }
+  }
+  aspi.force += (cible - aspi.force) * Math.min(1, dt * (cible > aspi.force ? 2 : 4));
+  if (aspi.force > 0.3) { aspi.charge = Math.min(1, aspi.charge + dt / 1.5); aspi.elan = 0; }
+  else if (aspi.charge > 0) { aspi.elan = 1.8 * aspi.charge; aspi.charge = 0; }   // on vient de déboîter : l'élan part
+  aspi.elan = Math.max(0, aspi.elan - dt);
+  return aspi.force + Math.min(1, aspi.elan / 1.8) * 0.8;
+}
+// Les effets : lignes de vent autour de la voiture, souffle, jauge à l'écran
+const geoVent = new THREE.BufferGeometry();
+geoVent.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(24 * 6), 3));
+const matVent = new THREE.LineBasicMaterial({ color: '#cfefff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+const lignesVent = new THREE.LineSegments(geoVent, matVent);
+lignesVent.frustumCulled = false; lignesVent.visible = false; scene.add(lignesVent);
+const departVent = Array.from({ length: 24 }, (_, k) => ({ cote: (k % 2 ? 1 : -1) * (1.1 + Math.random() * 1.1), haut: 0.25 + Math.random() * 1.5, phase: Math.random(), long: 1.5 + Math.random() * 2 }));
+let souffleAspi = null;
+function majVentAspiration(dt) {
+  const intensite = enVoiture ? Math.min(1, aspi.force + aspi.elan / 1.8) : 0;
+  // La jauge
+  const jauge = document.getElementById('aspiration');
+  const pct = Math.round(intensite * 100);
+  if (pct !== aspi.affiche) {
+    aspi.affiche = pct;
+    jauge.style.opacity = pct > 3 ? 1 : 0;
+    jauge.querySelector('i').style.width = pct + '%';
+    jauge.classList.toggle('elan', aspi.elan > 0);
+  }
+  // Le souffle (un bruit filtré, plus fort dans l'aspiration)
+  if (audio && !souffleAspi) {
+    const ctx = audio.ctx, n = ctx.sampleRate * 2, buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.8;
+    const g = ctx.createGain(); g.gain.value = 0;
+    src.connect(f); f.connect(g); g.connect(audio.master); src.start();
+    souffleAspi = { g, f };
+  }
+  if (souffleAspi) {
+    souffleAspi.g.gain.setTargetAtTime(intensite * 0.16, audio.ctx.currentTime, 0.1);
+    souffleAspi.f.frequency.setTargetAtTime(700 + intensite * 900, audio.ctx.currentTime, 0.2);
+  }
+  // Les lignes de vent : elles filent vers l'arrière, le long de la carrosserie
+  lignesVent.visible = intensite > 0.03 && !vuePremiere;
+  if (!lignesVent.visible) return;
+  matVent.opacity = intensite * 0.55;
+  const p = vehicule.position, avX = -Math.sin(auto.cap), avZ = -Math.cos(auto.cap), drX = Math.cos(auto.cap), drZ = -Math.sin(auto.cap);
+  const pos = geoVent.attributes.position.array, v = Math.abs(auto.vitesse);
+  departVent.forEach((l, k) => {
+    l.phase = (l.phase + dt * v / 9) % 1;
+    const a = 3 - l.phase * 9, b = a - l.long * (0.6 + v / 60);   // de l'avant vers l'arrière
+    const ox = p.x + drX * l.cote, oz = p.z + drZ * l.cote, y = p.y + l.haut;
+    pos.set([ox + avX * a, y, oz + avZ * a, ox + avX * b, y, oz + avZ * b], k * 6);
+  });
+  geoVent.attributes.position.needsUpdate = true;
 }
 
 // Mise à jour des effets (étincelles, cônes qui tombent, flash…)

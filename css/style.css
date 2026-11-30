@@ -220,6 +220,15 @@
   #multi::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ff8a1e; margin-right: 8px; }
   #indice { left: 50%; bottom: 120px; transform: translateX(-50%); padding: 9px 16px; border-radius: 99px;
             background: rgba(14,20,32,.78); color: #fff; font-weight: 600; white-space: nowrap; display: none; }
+  /* Jauge d'aspiration (au-dessus du compteur) */
+  #aspiration { right: 18px; bottom: 196px; width: 170px; padding: 7px 10px 8px; border-radius: 12px; background: rgba(14,20,32,.82); color: #cfefff;
+    opacity: 0; transition: opacity .25s; display: flex; flex-direction: column; gap: 5px; }
+  #aspiration b { font: 800 11px system-ui; letter-spacing: .08em; }
+  #aspiration span { height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; }
+  #aspiration i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #4fd8ff, #b4f0ff); border-radius: 3px; transition: width .1s; }
+  #aspiration.elan i { background: linear-gradient(90deg, #ffb02e, #ffe14a); }
+  #aspiration.elan b::after { content: ' · DOUBLE !'; color: #ffe14a; }
+  @media (pointer: coarse) { #aspiration { right: auto; left: 50%; transform: translateX(-50%); bottom: 146px; width: 140px; } }
   #compteur { right: 18px; bottom: 18px; width: 170px; height: 170px; display: none; color: #fff; }
   #compteur svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   #compteur b { position: absolute; left: 0; right: 0; top: 104px; text-align: center; font: 800 32px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
