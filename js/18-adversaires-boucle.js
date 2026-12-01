@@ -569,8 +569,8 @@ function boucle() {
   if (appuye('reculer') || touches.arrowdown) avant -= 1;
   if (appuye('gauche') || touches.arrowleft) cote -= 1;
   if (appuye('droite') || touches.arrowright) cote += 1;
-  if (joystick.id !== null) { avant = -joystick.y; cote = joystick.x; }
-  // Sur téléphone, en voiture : les pédales GAZ / FREIN commandent la vitesse, le joystick sert juste à tourner
+  // Sur téléphone, en voiture : le joystick sert SEULEMENT à tourner ; les pédales GAZ / FREIN commandent la vitesse
+  if (joystick.id !== null) { cote = joystick.x; if (!enVoiture) avant = -joystick.y; }
   if (enVoiture && (pedales.gaz || pedales.frein)) avant = (pedales.gaz ? 1 : 0) - (pedales.frein ? 1 : 0);
   if (!enJeu) { avant = 0; cote = 0; }
   if (enVoiture && (auto.vrille || 0) > 0) { avant = 0; cote = 0; }   // en vrille : plus de contrôle

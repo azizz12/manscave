@@ -158,6 +158,13 @@ function passerEnPaysage() {
   }
 }
 document.getElementById('tourner-quand-meme').addEventListener('click', () => document.body.classList.add('portrait-ok'));
+// Sur iPhone, Safari n'a pas de vrai plein écran : on explique (une fois) comment installer le jeu sur l'écran d'accueil
+const surIPhone = /iPhone|iPod/.test(navigator.userAgent), installe = navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+try { if (surIPhone && !installe && !localStorage.getItem('astuce-iphone-vue')) document.body.classList.add('montrer-astuce'); } catch (e) {}
+document.getElementById('astuce-fermer').addEventListener('click', () => {
+  document.body.classList.remove('montrer-astuce');
+  try { localStorage.setItem('astuce-iphone-vue', '1'); } catch (e) {}
+});
 document.getElementById('btn-menu').onclick = ouvrirMenu;
 champSurnom.addEventListener('keydown', e => { if (e.key === 'Enter') fermerMenu(); });
 document.getElementById('btn-reset').onclick = () => {
@@ -262,6 +269,7 @@ function bougerJoy(e) {
   let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
   const d = Math.hypot(dx, dy);
   if (d > max) { dx *= max / d; dy *= max / d; }
+  if (enVoiture) { dy = 0; dx = clamp(e.clientX - (r.left + r.width / 2), -max, max); }   // en voiture : un volant gauche / droite
   bouton.style.transform = `translate(${dx}px, ${dy}px)`;
   joystick.x = dx / max; joystick.y = dy / max;
 }

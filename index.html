@@ -2,8 +2,16 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Monde 3D – Ville</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>MAN'SCAVE</title>
+<!-- Installé sur l'écran d'accueil, le jeu s'ouvre en plein écran (c'est la seule façon d'avoir le plein écran sur iPhone) -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MAN'SCAVE">
+<meta name="theme-color" content="#0d0a16">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -185,6 +193,10 @@
 <!-- Téléphone tenu en hauteur : on demande de le tourner (on peut quand même jouer comme ça) -->
 <div id="tourner"><div class="tourner-icone">📱</div><b>Tourne ton téléphone</b><p>Le jeu se joue à l'horizontale.<br>Si l'écran ne tourne pas, désactive le « verrouillage de la rotation » de ton téléphone.</p>
   <button id="tourner-quand-meme" class="btn btn-second">Jouer quand même</button></div>
+<!-- iPhone dans Safari : comment avoir le plein écran -->
+<div id="astuce-iphone"><b>Plein écran sur iPhone</b>
+  <ol><li>Touche <span class="icone-partage">⬆︎</span> <b>Partager</b> en bas de Safari</li><li>Choisis <b>« Sur l'écran d'accueil »</b>, puis <b>Ajouter</b></li><li>Ouvre <b>MAN'SCAVE</b> depuis la nouvelle icône : plus de barres, tout l'écran pour jouer</li></ol>
+  <button id="astuce-fermer" class="btn btn-second">Compris</button></div>
 <div id="pad-voiture" aria-label="Commandes de la voiture">
   <button id="pv-gaz" class="pv-pedale">GAZ</button>
   <button id="pv-frein" class="pv-pedale">FREIN<small>et marche arrière</small></button>
