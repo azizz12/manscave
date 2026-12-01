@@ -444,3 +444,34 @@
   #flash-objet.utilise { animation: flashObjet .45s ease-out; }
   @keyframes flashObjet { 0% { opacity: 0; } 18% { opacity: .9; } 100% { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { #flash-objet.recu, #flash-objet.utilise { animation-duration: .3s; } }
+
+/* ---------- Tennis (niveau -4) ---------- */
+#tennis-hud { display: none; }
+body.en-tennis #tennis-hud { display: block; }
+body.en-tennis #saut, body.en-tennis #btn-e, body.en-tennis #btn-objet, body.en-tennis #ascenseur, body.en-tennis #pad-arme,
+body.en-tennis #indice, body.en-tennis #carte { display: none !important; }
+#tn-tableau { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 4;
+  display: flex; align-items: baseline; gap: 14px; padding: 8px 18px; border-radius: 14px;
+  background: rgba(10,14,22,.55); border: 1px solid rgba(255,255,255,.28); color: #fff; font: 600 13px system-ui; }
+#tn-score { font: 900 24px system-ui; color: #d7ff3a; letter-spacing: .02em; }
+#tn-message { position: fixed; top: 74px; left: 50%; transform: translateX(-50%); z-index: 4; color: #fff;
+  font: 800 17px system-ui; text-shadow: 0 2px 8px rgba(0,0,0,.7); white-space: nowrap; pointer-events: none; }
+#tn-haut { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); z-index: 4; display: flex; gap: 8px; }
+#tn-haut select, #tn-haut button { height: 38px; padding: 0 12px; border-radius: 12px; color: #fff; font: 700 13px system-ui;
+  background: rgba(10,14,22,.55); border: 1px solid rgba(255,255,255,.35); }
+#tn-aide { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 4; color: #fff; opacity: .85;
+  font: 600 13px system-ui; text-shadow: 0 1px 4px rgba(0,0,0,.8); white-space: nowrap; pointer-events: none; }
+#tn-frapper, #tn-lob { display: none; position: fixed; z-index: 4; border: 0; border-radius: 50%; color: #10240a; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+#tn-frapper { right: calc(24px + env(safe-area-inset-right, 0px)); bottom: 34px; width: 104px; height: 104px; font: 900 16px system-ui;
+  background: radial-gradient(circle at 35% 30%, #efff8a, #b6e01e); }
+#tn-lob { right: calc(140px + env(safe-area-inset-right, 0px)); bottom: 40px; width: 70px; height: 70px; font: 900 14px system-ui;
+  background: rgba(239,255,138,.85); }
+#tn-frapper.appuye, #tn-lob.appuye { transform: scale(.92); filter: brightness(1.15); }
+@media (pointer: coarse) {
+  body.en-tennis #tn-frapper, body.en-tennis #tn-lob { display: block; }
+  #tn-aide { display: none; }
+}
+body.en-tennis #btn-vue, body.en-tennis #btn-chat { display: none !important; }
+#tn-haut { top: calc(62px + env(safe-area-inset-top, 0px)); }
+#tn-aide { bottom: 46px; }

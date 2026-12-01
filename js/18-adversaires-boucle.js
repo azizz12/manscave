@@ -612,6 +612,11 @@ function boucle() {
     hauteurCamera = Math.max(0.15, hauteurCamera);
     angleVue = a.cap + angleCamera; distance = 10.5 + Math.abs(a.vitesse) * 0.035; hauteurVise = 1.1;
     cibleCamera = a.pos.clone();
+  } else if (tennis.actif) {
+    // --- b3. Une partie de tennis (niveau -4)
+    majTennis(dt, avant, cote);
+    angleVue = 0; distance = 5; hauteurVise = 1;
+    cibleCamera = new THREE.Vector3(etat.x, etat.y, etat.z);
   } else {
     // --- b2. À pied
     const force = Math.min(1, Math.hypot(avant, cote));
@@ -721,10 +726,10 @@ function boucle() {
   }
   $('compteur').style.display = enVoiture ? 'block' : 'none';
   // Le bouton d'action du téléphone (la touche E de l'ordinateur) : il apparaît dès qu'il y a quelque chose à faire
-  const actionPossible = enVoiture || pres || presConsole() || passager || presDJ() || presCasier()
+  const actionPossible = enVoiture || pres || presConsole() || presTennis() || passager || presDJ() || presCasier()
     || (!porte.ouverte && (presClavier() || presBoutonInterieur())) || (!enVoiture && !!voitureAmieProche());
   $('btn-e').style.display = tactile && actionPossible ? 'block' : 'none';
-  $('btn-e').textContent = enVoiture ? 'Sortir' : passager ? 'Descendre' : presConsole() ? 'Bouton' : presDJ() ? 'DJ' : presCasier() ? 'Pistolet'
+  $('btn-e').textContent = enVoiture ? 'Sortir' : passager ? 'Descendre' : presConsole() ? 'Bouton' : presTennis() ? 'Tennis' : presDJ() ? 'DJ' : presCasier() ? 'Pistolet'
     : !porte.ouverte && (presClavier() || presBoutonInterieur()) ? 'Porte' : 'Monter';
   document.body.classList.toggle('en-voiture', enVoiture && enJeu);
   document.body.classList.toggle('avec-arme', armeEnMain() && enJeu);
@@ -791,6 +796,7 @@ function boucle() {
     else if (cibleCamera.y < -10.5) camera.position.y = Math.min(camera.position.y, GARAGE.plafond - 0.3);           // ni dans le plafond du garage
     camera.lookAt(vise.x, vise.y + (armeEnMain() ? reculVue : 0), vise.z);
   }
+  if (tennis.actif) placerCameraTennis();             // au tennis : caméra fixe derrière le joueur
   if (secousse > 0) {                                   // petite secousse lors d'un choc ou d'un atterrissage
     camera.position.x += (Math.random() - 0.5) * secousse * 0.5;
     camera.position.y += (Math.random() - 0.5) * secousse * 0.35;

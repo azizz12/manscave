@@ -54,6 +54,7 @@ const presConsole = () => {
 function actionE() {
   if (!enJeu) return;
   if (passager) { descendrePassager(); return; }
+  if (presTennis()) { demarrerTennis(); return; }
   if (presDJ()) { ouvrirDJ(); return; }
   if (presCasier()) { prendreOuRangerArme(); return; }
   if (!porte.ouverte && presClavier()) { ouvrirClavier(); return; }
