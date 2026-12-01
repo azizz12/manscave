@@ -106,7 +106,9 @@ function formatTemps(t) {                               // 85.4 → « 1:25.40 �
 const surLaGrille = () => enVoiture && circuitActif.surGrille(vehicule.position);
 // Les records sont gardés par voiture, et par circuit (le circuit du haut garde les anciens noms)
 const cleRecord = nom => (circuitActif.id === 'haut' ? nom : circuitActif.id + ':' + nom);
-function annoncer(texte, style) {
+// Pendant la course, l'écran reste dégagé : seules les annonces « importantes » (départ, faux départ, arrivée) s'affichent
+function annoncer(texte, style, important = false) {
+  if (!important && (depart.etat === 'course' || depart.etat === 'sequence')) return;
   const el = $('annonce');
   el.textContent = texte; el.className = 'hud ' + style;
   void el.offsetWidth; el.classList.add('pop');
@@ -137,11 +139,11 @@ function majDepart(dt) {
     depart.t += dt;
     allumerFeux(Math.min(5, Math.floor(depart.t) + 1)); // une colonne de plus chaque seconde
     if (Math.abs(auto.vitesse) > 1.2 || !enVoiture) {   // la voiture bouge avant l'extinction
-      annoncer('Faux départ !', 'faux');
+      annoncer('Faux départ !', 'faux', true);
       depart.etat = 'penalite'; depart.t = 0;
     } else if (depart.t >= 5 + depart.attenteGo) {
       allumerFeux(0);                                   // tous les feux s'éteignent : GO !
-      annoncer('GO !', 'go');
+      annoncer('GO !', 'go', true);
       demarrerMusique();
       Object.assign(depart, { etat: 'course', chrono: 0, tour: 1, tempsTour: 0, cpSuivant: 0, dernierIndice: idx, tours: [] });
     }
@@ -168,7 +170,7 @@ function majDepart(dt) {
           depart.etat = 'arrivee'; depart.t = 0; depart.arme = false;
           arreterMusique(7);
           const pos = positionJoueur();
-          annoncer(bots.length ? (pos === 1 ? 'Victoire !' : `Arrivée : ${pos}e`) : 'Arrivée !', 'go');
+          annoncer(bots.length ? (pos === 1 ? 'Victoire !' : `Arrivée : ${pos}e`) : 'Arrivée !', 'go', true);
         } else {
           annoncer(`${record ? 'Record ! ' : ''}${formatTemps(temps)}`, record ? 'go' : 'cp');
           depart.tour++;

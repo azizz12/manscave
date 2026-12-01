@@ -275,13 +275,28 @@ function banniereObjet(type, utilise) {
   el.classList.remove('montre', 'court'); void el.offsetWidth;
   el.classList.add(utilise ? 'court' : 'montre');
 }
+// Les icônes des objets (petits dessins vectoriels, blancs sur la couleur de l'objet)
+const ICONES_OBJETS = {
+  missile: '<svg viewBox="0 0 40 40"><path d="M20 4c5 5 7 11 7 18v6h-14v-6c0-7 2-13 7-18z" fill="#fff"/><path d="M13 24l-5 8h5zM27 24l5 8h-5z" fill="#fff"/><path d="M16 30h8l-2 7h-4z" fill="#ffd23f"/></svg>',
+  mine: '<svg viewBox="0 0 40 40"><circle cx="20" cy="22" r="10" fill="#fff"/><path d="M20 6v6M20 32v4M6 22h4M30 22h4M10 12l3 3M30 12l-3 3" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="22" r="3.5" fill="#ff4a3a"/></svg>',
+  bouclier: '<svg viewBox="0 0 40 40"><path d="M20 4l13 5v9c0 9-6 15-13 18C13 33 7 27 7 18V9z" fill="#fff"/><path d="M14 19l4 4 8-8" stroke="#2a8fbf" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>',
+  turbo: '<svg viewBox="0 0 40 40"><path d="M23 3L8 23h10l-3 14 17-21H21z" fill="#fff"/></svg>',
+};
 function majAffichageObjet() {
-  const el = $('objet');
-  if (!objetJoueur) { el.classList.add('vide'); $('objet-nom').textContent = 'Aucun objet'; $('objet-icone').style.background = ''; return; }
+  const el = $('objet'), bouton = $('btn-objet');
+  if (!objetJoueur) {
+    el.classList.add('vide'); $('objet-nom').textContent = 'Aucun objet'; $('objet-icone').style.background = ''; $('objet-icone').innerHTML = '';
+    bouton.classList.add('vide'); bouton.style.removeProperty('--couleur'); bouton.querySelector('.objet-svg').innerHTML = ''; bouton.querySelector('b').textContent = 'Vide';
+    return;
+  }
+  const o = OBJETS[objetJoueur];
   el.classList.remove('vide');
-  $('objet-nom').textContent = OBJETS[objetJoueur].nom;
-  $('objet-icone').style.background = OBJETS[objetJoueur].couleur;
-  $('objet-icone').dataset.type = objetJoueur;
+  $('objet-nom').textContent = o.nom;
+  $('objet-icone').style.background = o.couleur;
+  $('objet-icone').dataset.type = objetJoueur; $('objet-icone').innerHTML = ICONES_OBJETS[objetJoueur];
+  bouton.classList.remove('vide'); bouton.style.setProperty('--couleur', o.couleur);
+  bouton.querySelector('.objet-svg').innerHTML = ICONES_OBJETS[objetJoueur]; bouton.querySelector('b').textContent = o.nom;
+  bouton.classList.remove('nouveau'); void bouton.offsetWidth; bouton.classList.add('nouveau');   // petit rebond quand on en reçoit un
 }
 function creerMissile() {
   const g = new THREE.Group();
@@ -730,7 +745,7 @@ function boucle() {
   document.body.classList.toggle('avec-arme', armeEnMain() && enJeu);
   if (!enVoiture && (pedales.gaz || pedales.frein)) pedales.gaz = pedales.frein = false;
   btnSaut.textContent = enVoiture ? 'Frein' : 'Saut';
-  $('btn-objet').style.display = tactile && enVoiture && objetJoueur ? 'block' : 'none';
+  $('btn-objet').style.display = tactile && enVoiture && (objetJoueur || depart.etat === 'course') ? 'flex' : 'none';
   $('btn-chat').style.display = tactile && enJeu && salle ? 'block' : 'none';
 
   // --- d. La caméra : à la 3e personne elle suit en douceur ; à la 1re personne elle est dans les yeux du pilote
