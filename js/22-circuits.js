@@ -67,3 +67,16 @@ function ajusterEcran() {
 for (const ev of ['resize', 'orientationchange', 'fullscreenchange', 'pageshow']) addEventListener(ev, () => { ajusterEcran(); setTimeout(ajusterEcran, 250); setTimeout(ajusterEcran, 800); });
 if (window.visualViewport) visualViewport.addEventListener('resize', ajusterEcran);
 setInterval(ajusterEcran, 1000);
+
+// --- Mise à jour automatique : si une nouvelle version du jeu est en ligne (le téléphone a gardé l'ancienne page
+// en mémoire), on recharge une fois avec une adresse neuve pour obtenir la dernière version.
+if (location.protocol.startsWith('http')) {
+  const ici = (document.querySelector('link[href*="style.css"]').getAttribute('href').match(/v=(\w+)/) || [])[1];
+  fetch(location.pathname + '?verif=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
+    const enLigne = (t.match(/style\.css\?v=(\w+)/) || [])[1];
+    if (ici && enLigne && enLigne !== ici && !sessionStorage.getItem('maj-' + enLigne)) {
+      sessionStorage.setItem('maj-' + enLigne, '1');
+      location.replace(location.pathname + '?v=' + enLigne + location.hash);
+    }
+  }).catch(() => {});
+}
