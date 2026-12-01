@@ -112,6 +112,8 @@ function ouvrirMenu() {
   document.getElementById('vol-musique').value = reglages.volMusique ?? 0.7;
   $('mode-musique').value = reglages.modeMusique || 'hasard';
   document.getElementById('qualite').value = reglages.qualite;
+  document.getElementById('direction').value = reglages.direction || 'joystick';
+  document.getElementById('inverse-inclinaison').checked = !!reglages.inverseInclinaison;
   document.getElementById('option-carte').checked = reglages.carte;
   document.getElementById('option-fps').checked = reglages.fps !== false;
   document.getElementById('option-auto').checked = reglages.qualiteAuto !== false;
@@ -130,6 +132,9 @@ function fermerMenu() {
   if (!fondu) musique.volume = reglages.volMusique;
   arreterApercu();
   reglages.qualite = document.getElementById('qualite').value;
+  reglages.direction = document.getElementById('direction').value;
+  reglages.inverseInclinaison = document.getElementById('inverse-inclinaison').checked;
+  appliquerDirection();
   reglages.carte = document.getElementById('option-carte').checked;
   reglages.fps = document.getElementById('option-fps').checked;
   reglages.qualiteAuto = document.getElementById('option-auto').checked;
@@ -147,7 +152,7 @@ function fermerMenu() {
   capturerSouris();                                     // le clic sur « Jouer » permet de capturer la souris
 }
 let premiereFois = true;
-document.getElementById('btn-jouer').onclick = () => { passerEnPaysage(); fermerMenu(); };
+document.getElementById('btn-jouer').onclick = () => { passerEnPaysage(); reglages.direction = document.getElementById('direction').value; autoriserInclinaison(); fermerMenu(); };
 // Sur téléphone : en appuyant sur Jouer, on passe en plein écran et on bloque l'écran à l'horizontale
 // (ça marche sur Android ; sur iPhone, Safari ne le permet pas : il faut tourner le téléphone soi-même)
 function passerEnPaysage() {
@@ -212,6 +217,7 @@ addEventListener('keydown', e => {
   if (t === '1' || t === '&') appelerAscenseur('-1');           // « & » : la touche 1 d'un clavier AZERTY sans Maj
   if (t === '2' || t === 'é') appelerAscenseur('-2');
   if (t === '3' || t === '"') appelerAscenseur('-3');           // niveau -3 (TRIP) : demande le code
+  if (t === '4' || t === "'") appelerAscenseur('-4');           // niveau -4 (hangar vide) : même code
 });
 document.querySelectorAll('#ascenseur button').forEach(b => b.addEventListener('click', () => appelerAscenseur(b.dataset.niveau)));
 addEventListener('keyup', e => { touches[e.key.toLowerCase()] = false; });
@@ -287,6 +293,64 @@ btnSaut.addEventListener('pointercancel', () => { freinTactile = false; });
 document.getElementById('btn-e').addEventListener('pointerdown', e => { e.stopPropagation(); actionE(); });
 document.getElementById('btn-objet').addEventListener('pointerdown', e => { e.stopPropagation(); utiliserObjetJoueur(); });
 document.getElementById('btn-vue').addEventListener('click', e => { e.stopPropagation(); changerVue(); e.currentTarget.blur(); });
+
+// --- Direction en voiture sur téléphone : joystick, volant à l'écran, ou téléphone qu'on penche comme un volant
+// directionTactile.valeur va de -1 (à fond à gauche) à 1 (à fond à droite) ; null = le joystick décide
+const directionTactile = { valeur: null, volantTenu: false, angleVolant: 0, saisie: 0, angleDepart: 0, inclinaison: 0, centre: null, ok: false };
+function appliquerDirection() {
+  const d = reglages.direction || 'joystick';
+  document.body.classList.toggle('dir-volant', d === 'volant');
+  document.body.classList.toggle('dir-inclinaison', d === 'inclinaison');
+  directionTactile.centre = null;                     // on recalibre le centre
+}
+// Le volant : on le tourne avec le doigt (jusqu'à 110° de chaque côté) ; lâché, il revient au centre
+const volant = document.getElementById('volant');
+const angleDoigt = e => { const r = volant.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)); };
+volant.addEventListener('pointerdown', e => {
+  e.preventDefault(); e.stopPropagation(); volant.setPointerCapture(e.pointerId);
+  directionTactile.volantTenu = true; directionTactile.saisie = angleDoigt(e); directionTactile.angleDepart = directionTactile.angleVolant;
+});
+volant.addEventListener('pointermove', e => {
+  if (!directionTactile.volantTenu) return;
+  let d = angleDoigt(e) - directionTactile.saisie;
+  d = Math.atan2(Math.sin(d), Math.cos(d));
+  directionTactile.angleVolant = clamp(directionTactile.angleDepart + d, -1.92, 1.92);
+});
+const lacherVolant = () => { directionTactile.volantTenu = false; };
+volant.addEventListener('pointerup', lacherVolant); volant.addEventListener('pointercancel', lacherVolant);
+// L'inclinaison : la gravité vue dans le repère de l'écran donne l'angle du téléphone (comme un volant tenu à deux mains)
+const surIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+addEventListener('devicemotion', e => {
+  const g = e.accelerationIncludingGravity;
+  if (!g || g.x === null) return;
+  const signe = surIOS ? -1 : 1;                       // iPhone et Android ne comptent pas la gravité dans le même sens
+  const x = g.x * signe, y = g.y * signe;
+  const a = ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) * Math.PI / 180;
+  const sx = x * Math.cos(a) - y * Math.sin(a), sy = x * Math.sin(a) + y * Math.cos(a);
+  directionTactile.inclinaison = -Math.atan2(sx, sy);
+  directionTactile.ok = true;
+});
+function autoriserInclinaison() {                       // sur iPhone, il faut demander la permission (après un appui)
+  if (reglages.direction === 'inclinaison' && window.DeviceMotionEvent && DeviceMotionEvent.requestPermission)
+    DeviceMotionEvent.requestPermission().catch(() => {});
+}
+document.getElementById('btn-recentrer').addEventListener('pointerdown', e => { e.stopPropagation(); directionTactile.centre = directionTactile.inclinaison; });
+// Chaque image : la valeur de direction selon le mode choisi
+function majDirectionTactile(dt) {
+  const d = reglages.direction || 'joystick';
+  if (!directionTactile.volantTenu) directionTactile.angleVolant *= Math.exp(-dt * 9);   // le volant revient tout seul
+  volant.querySelector('svg').style.transform = `rotate(${directionTactile.angleVolant}rad)`;
+  if (!enVoiture) directionTactile.centre = null;      // en remontant dans une voiture, la position du téléphone sert de centre
+  if (!enVoiture || d === 'joystick' || !matchMedia('(pointer: coarse)').matches) { directionTactile.valeur = null; return; }
+  if (d === 'volant') { directionTactile.valeur = clamp(directionTactile.angleVolant / 1.75, -1, 1); return; }
+  if (!directionTactile.ok) { directionTactile.valeur = null; return; }
+  if (directionTactile.centre === null) directionTactile.centre = directionTactile.inclinaison;
+  let angle = directionTactile.inclinaison - directionTactile.centre;
+  angle = Math.atan2(Math.sin(angle), Math.cos(angle)) * (reglages.inverseInclinaison ? -1 : 1);
+  const v = Math.abs(angle) < 0.03 ? 0 : clamp(angle / 0.5, -1, 1);   // à fond vers 30°, petite zone morte au centre
+  directionTactile.valeur = v;
+  document.getElementById('inclinaison-curseur').style.left = (50 + v * 45) + '%';
+}
 
 // --- Commandes tactiles de la voiture et du pistolet
 // maintenir(bouton, quandAppuye, quandLache) : le bouton reste « enfoncé » tant que le doigt est dessus

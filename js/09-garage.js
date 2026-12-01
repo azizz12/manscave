@@ -5,8 +5,8 @@
 const GARAGE = { x1: -24, x2: 24, z1: 96, z2: 168, y: -14, plafond: -7.6 };
 // L'ascenseur : une grande plateforme qui va du niveau -1 (parking) au niveau -2 (garage) et au niveau -3 (TRIP, avec un code)
 const ASC = { x1: 15.2, x2: 23.8, z1: 131.2, z2: 138.8, y: SOUS_SOL.y, cible: SOUS_SOL.y, bouge: false, tripAutorise: false };
-const NIVEAUX_ASC = { '-1': SOUS_SOL.y, '-2': GARAGE.y, '-3': TRIP.y };
-const niveauHauteur = y => (y > (SOUS_SOL.y + GARAGE.y) / 2 ? '-1' : y > (GARAGE.y + TRIP.y) / 2 ? '-2' : '-3');
+const NIVEAUX_ASC = { '-1': SOUS_SOL.y, '-2': GARAGE.y, '-3': TRIP.y, '-4': ETAGE4.y };
+const niveauHauteur = y => (y > (SOUS_SOL.y + GARAGE.y) / 2 ? '-1' : y > (GARAGE.y + TRIP.y) / 2 ? '-2' : y > (TRIP.y + ETAGE4.y) / 2 ? '-3' : '-4');
 const dansAscenseur = (x, z) => x > ASC.x1 && x < ASC.x2 && z > ASC.z1 && z < ASC.z2;
 {
   const H = GARAGE.plafond - GARAGE.y, yc = GARAGE.y + H / 2;
@@ -122,13 +122,13 @@ function presAscenseur() {
 function appelerAscenseur(niveau, codeBon = false) {
   if (!presAscenseur() || ASC.bouge || !(niveau in NIVEAUX_ASC)) return;
   if (NIVEAUX_ASC[niveau] === ASC.y) { annoncer(`Tu es déjà au niveau ${niveau}`, 'cp'); return; }
-  // Le niveau -3 est privé : il faut le code (une seule fois par partie)
-  if (niveau === '-3' && !ASC.tripAutorise && !codeBon) { ouvrirClavier('trip'); return; }
+  // Les niveaux -3 et -4 sont privés : il faut le code (une seule fois par partie)
+  if ((niveau === '-3' || niveau === '-4') && !ASC.tripAutorise && !codeBon) { clavier.niveauVoulu = niveau; ouvrirClavier('trip'); return; }
   if (codeBon) ASC.tripAutorise = true;
   ASC.cible = NIVEAUX_ASC[niveau]; ASC.bouge = true;
   ASC.commande = [niveau, Date.now()];                   // envoyée aux autres joueurs
   sonClic();
-  annoncer({ '-1': '↑ Niveau -1 · départ', '-2': (ASC.y > GARAGE.y ? '↓' : '↑') + ' BITCHA Garage', '-3': '↓ Niveau -3 · TRIP' }[niveau], 'cp');
+  annoncer({ '-1': '↑ Niveau -1 · départ', '-2': (ASC.y > GARAGE.y ? '↓' : '↑') + ' BITCHA Garage', '-3': (ASC.y > TRIP.y ? '↓' : '↑') + ' Niveau -3 · TRIP', '-4': '↓ Niveau -4' }[niveau], 'cp');
 }
 let sonAsc = null;
 function majAscenseur(dt) {
@@ -576,7 +576,7 @@ function fermerPorte() {
 const clavier = { ouvert: false, saisie: '', mode: 'porte' };
 function ouvrirClavier(mode = 'porte') {
   clavier.ouvert = true; clavier.saisie = ''; clavier.mode = mode; majClavier('');
-  document.querySelector('#clavier-code .code-tete b').textContent = mode === 'trip' ? 'ASCENSEUR · NIVEAU -3 PRIVÉ' : 'ACCÈS STAND DE TIR';
+  document.querySelector('#clavier-code .code-tete b').textContent = mode === 'trip' ? `ASCENSEUR · NIVEAU ${clavier.niveauVoulu || '-3'} PRIVÉ` : 'ACCÈS STAND DE TIR';
   $('clavier-code').classList.add('ouvert');
   if (document.pointerLockElement) { liberationVoulue = true; document.exitPointerLock(); }
   for (const k in touches) touches[k] = false;
@@ -593,7 +593,7 @@ function toucheClavier(v) {
     const trip = clavier.mode === 'trip';
     if (trip ? empreinte(clavier.saisie, 'manscave-trip:') === EMPREINTE_TRIP : empreinte(clavier.saisie) === EMPREINTE_CODE) {
       sonArme('bip'); majClavier('bon');
-      if (trip) appelerAscenseur('-3', true); else ouvrirPorte();
+      if (trip) appelerAscenseur(clavier.niveauVoulu || '-3', true); else ouvrirPorte();
       setTimeout(fermerClavier, 450);
       return;
     }
@@ -616,12 +616,7 @@ function majPorte(dt) {
     porte.minuteur = dansPassage ? Math.max(porte.minuteur, 2.5) : porte.minuteur - dt;
     if (porte.minuteur <= 0) fermerPorte();
   }
-  const ind = $('indice-porte');
-  const dehors = enJeu && !clavier.ouvert && !porte.ouverte && presClavier(), dedans = enJeu && !porte.ouverte && presBoutonInterieur();
-  const texte = dehors ? '🔒 Porte verrouillée · touche E' : dedans ? '🚪 Ouvrir la porte · touche E' : '';
-  if (ind.textContent !== texte) ind.textContent = texte;
-  const montre = !!texte;
-  if (montre !== (ind.style.display === 'block')) ind.style.display = montre ? 'block' : 'none';
+  // (plus d'indication « touche E » près de la porte : le clavier lumineux suffit)
 }
 
 // Économie : on ne dessine pas ce qu'on ne peut pas voir.
@@ -632,19 +627,21 @@ const objetsDehors = scene.children.slice(debutVille, finVille).concat(scene.chi
 const objetsHauts = scene.children.slice(debutVille, finVille).filter(o => o.position.y > 0.1).concat(scene.children.slice(debutDecor, finDehors));
 let zoneVisible = '';
 function majVisibilite(y, z) {
-  const zone = y < Y_TRIP ? 'trip' : y < -10.5 ? 'garage' : y < -3 ? (z > 105 ? 'parking' : 'sous-sol') : 'dehors';
+  const zone = y < Y_ETAGE4 ? 'etage4' : y < Y_TRIP ? 'trip' : y < -10.5 ? 'garage' : y < -3 ? (z > 105 ? 'parking' : 'sous-sol') : 'dehors';
   const puitsOuvert = ASC.y < SOUS_SOL.y - 0.3;          // la plateforme n'est pas en haut : on voit le garage par le trou
   if (zone + puitsOuvert === zoneVisible) return;
   zoneVisible = zone + puitsOuvert;
   renderer.shadowMap.autoUpdate = zone === 'dehors' || zone === 'sous-sol';   // sous terre, pas besoin de recalculer les ombres du soleil
   renderer.shadowMap.needsUpdate = true;
   // Au niveau -3, on ne voit que le hangar TRIP ; ailleurs, le hangar est caché
-  const auTrip = zone === 'trip';
+  const auTrip = zone === 'trip', auQuatre = zone === 'etage4';
   for (const o of objetsTrip) o.visible = auTrip;
-  for (const o of objetsHorsTrip) o.visible = !auTrip;
-  for (const v of voitures) v.visibleEtage = (v.groupe.position.y < Y_TRIP) === auTrip
+  for (const o of objetsHorsTrip) o.visible = !auTrip && !auQuatre;
+  for (const o of objetsEtage4) o.visible = auQuatre;
+  const etageVoiture = y => (y < Y_ETAGE4 ? 4 : y < Y_TRIP ? 3 : 0), ici = auQuatre ? 4 : auTrip ? 3 : 0;
+  for (const v of voitures) v.visibleEtage = etageVoiture(v.groupe.position.y) === ici
     && (!v.couleurFixe || zone !== 'dehors' || v.groupe.position.y > -10.5);   // une voiture du garage sortie reste visible
-  if (auTrip) return;
+  if (auTrip || auQuatre) return;
   for (const o of objetsGarage) o.visible = zone === 'garage' || (zone !== 'dehors' && puitsOuvert);
   for (const o of objetsDehors) o.visible = zone !== 'garage';
   if (zone === 'parking') for (const o of objetsHauts) o.visible = false;

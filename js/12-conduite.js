@@ -247,15 +247,16 @@ function conduire(dt, gaz, frein, direction, freinMain, burnout = false) {
         nx -= (d - cote * lim) * s.lx; nz -= (d - cote * lim) * s.lz;
         const vLat = auto.vx * s.lx + auto.vz * s.lz;
         if (vLat * cote > 0) {
-          // Gros choc : petit rebond. Simple frottement : la voiture glisse le long du mur et s'aligne avec lui
-          const rebond = Math.abs(vLat) > 7 ? 1.25 : 1.04;
-          auto.vx -= rebond * vLat * s.lx; auto.vz -= rebond * vLat * s.lz;
-          const frottement = Math.exp(-(dt / pas) * (1.2 + Math.abs(vLat) * 0.35));
-          auto.vx *= frottement; auto.vz *= frottement;
+          // On garde la vitesse le long du mur (petite perte), on enlève celle qui va dans le mur (petit rebond si on tape fort)
+          // et la voiture se remet vite dans l'axe : frotter un mur coûte un peu, ça ne doit pas arrêter la course
+          const vLong = auto.vx * s.tx + auto.vz * s.tz;
+          const garde = vLong * Math.exp(-(dt / pas) * (0.35 + Math.abs(vLat) * 0.06));
+          const ecart = Math.abs(vLat) > 9 ? -0.22 * vLat : 0;
+          auto.vx = s.tx * garde + s.lx * ecart; auto.vz = s.tz * garde + s.lz * ecart;
           const sens = Math.sign(-Math.sin(auto.cap) * s.tx - Math.cos(auto.cap) * s.tz) || 1;
           const capMur = Math.atan2(-s.tx * sens, -s.tz * sens);
-          auto.cap += Math.atan2(Math.sin(capMur - auto.cap), Math.cos(capMur - auto.cap)) * Math.min(1, (dt / pas) * 4);
-          if (Math.abs(vLat) > 3) choc(Math.abs(vLat) * 1.3, nx + s.lx * cote * 1.05, nz + s.lz * cote * 1.05);
+          auto.cap += Math.atan2(Math.sin(capMur - auto.cap), Math.cos(capMur - auto.cap)) * Math.min(1, (dt / pas) * 9);
+          if (Math.abs(vLat) > 4) choc(Math.abs(vLat) * 1.3, nx + s.lx * cote * 1.05, nz + s.lz * cote * 1.05);
         }
       }
     }
@@ -302,7 +303,7 @@ function conduire(dt, gaz, frein, direction, freinMain, burnout = false) {
 
   // On applique la nouvelle position
   vehicule.position.x = nx; vehicule.position.z = nz;
-  const surLeCircuit = infoPiste && infoPiste.type === 'piste' && infoPiste.dist < infoPiste.w + 4;
+  const surLeCircuit = infoPiste && infoPiste.type === 'piste' && infoPiste.dist < infoPiste.w + 4 && Math.abs(infoPiste.y - vehicule.position.y) < 6;
   auto.surCircuit = !!surLeCircuit;
   let inclinaison, roulis = 0;
   if (surLeCircuit) {

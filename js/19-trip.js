@@ -39,7 +39,7 @@ const POINTS_TRIP = [
 // La ligne droite des stands est ouverte côté parking (pas de mur) : on y entre depuis l'ascenseur
 const STANDS = { x: -20, z1: 108, z2: 198 };
 const CIRCUIT_TRIP = construireCircuit('trip', POINTS_TRIP, {
-  ySol: Y0, plancher: true, typeDe: (x, y, z) => (Math.abs(x - STANDS.x) < 4 && z > STANDS.z1 && z < STANDS.z2 ? 'ville' : 'piste'),
+  ySol: Y0, plancher: true, largeur: (x, y, z, w) => w * 1.25, typeDe: (x, y, z) => (Math.abs(x - STANDS.x) < 4 && z > STANDS.z1 && z < STANDS.z2 ? 'ville' : 'piste'),
 });
 const LIGNE_TRIP = 168;
 // La zone sombre (la « cage thoracique ») sur la ligne ouest : pas d'arches néon, brume rouge, battements de cœur
@@ -49,12 +49,11 @@ Object.assign(CIRCUIT_TRIP, {
   nom: 'Circuit TRIP',
   places: [[-23, 174], [-17, 180], [-23, 186], [-17, 192]],     // la grille, derrière la ligne (on part vers -Z)
   yGrille: Y0,
-  surGrille: p => p.y < Y_TRIP && Math.abs(p.x - STANDS.x) < 8 && p.z > LIGNE_TRIP + 2 && p.z < LIGNE_TRIP + 30,
+  surGrille: p => p.y < Y_TRIP && Math.abs(p.x - STANDS.x) < 10 && p.z > LIGNE_TRIP + 2 && p.z < LIGNE_TRIP + 30,
   couleursCarte: [[7, 'rgba(20,6,40,.92)'], [3.2, '#ff5fd2'], [1.2, '#ffffff']],
 });
 equiperCircuit(CIRCUIT_TRIP, {
-  sauts: [{ x: 187, z: 58, longueur: 20, hauteur: 1.8 }],
-  boosts: [{ x: -235, z: 5 }, { x: -108, z: 200 }, { x: 183, z: 15 }, { x: 95, z: 311 }],
+  auto: { sauts: [{ longueur: 20, hauteur: 1.8 }], boosts: 4 },   // placés à la sortie des virages, jamais juste avant
 });
 // À partir d'ici et jusqu'à la fin du fichier, le circuit actif est le TRIP (rubanTrip(), poseSurPiste()… travaillent sur lui)
 
@@ -84,6 +83,13 @@ function rubanTrip(materiau, garder, coins, longueurMotif = 24) {
   const m = new THREE.Mesh(geo, materiau);
   scene.add(m);
   return m;
+}
+// Un sol rectangulaire troué à l'endroit du puits de l'ascenseur (la plateforme descend jusqu'au niveau -4).
+// Les coordonnées de texture sont en mètres : une texture répétée tous les 16 m se raccorde partout.
+function solTroue(x1, x2, z1, z2) {
+  const forme = new THREE.Shape([new THREE.Vector2(x1, -z1), new THREE.Vector2(x2, -z1), new THREE.Vector2(x2, -z2), new THREE.Vector2(x1, -z2)]);
+  forme.holes.push(new THREE.Path([new THREE.Vector2(ASC.x1, -ASC.z1), new THREE.Vector2(ASC.x1, -ASC.z2), new THREE.Vector2(ASC.x2, -ASC.z2), new THREE.Vector2(ASC.x2, -ASC.z1)]));
+  return new THREE.ShapeGeometry(forme).rotateX(-Math.PI / 2);   // (x, y de la forme) → (x, 0, z) au sol
 }
 // Une boîte du hangar : décor + collision (niveau 'trip') + arrêt de la caméra
 function boiteTrip(l, h, p, x, y, z, materiau, collision = true) {
@@ -123,11 +129,11 @@ function fusionnerFormes(geos) {
   c.fillStyle = '#000'; c.fillRect(0, 0, 256, 256);
   c.strokeStyle = '#7b3cff'; c.lineWidth = 3; c.strokeRect(0, 0, 256, 256);
   c.strokeStyle = 'rgba(123,60,255,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(128, 0); c.lineTo(128, 256); c.moveTo(0, 128); c.lineTo(256, 128); c.stroke();
-  const tex = new THREE.CanvasTexture(t); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(L / 16, P / 16);
+  const tex = new THREE.CanvasTexture(t); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1 / 16, 1 / 16);
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const sol = new THREE.Mesh(new THREE.PlaneGeometry(L, P), new THREE.MeshStandardMaterial({
+  const sol = new THREE.Mesh(solTroue(TRIP.x1, TRIP.x2, TRIP.z1, TRIP.z2), new THREE.MeshStandardMaterial({
     color: '#1a1428', roughness: 0.3, metalness: 0.35, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.9, envMapIntensity: 0.7 }));
-  sol.rotation.x = -Math.PI / 2; sol.position.set(cx, Y0, cz); scene.add(sol);
+  sol.position.y = Y0; scene.add(sol);
   // Les murs : un muret sombre de 3 m (le reste, au-dessus, c'est l'univers : voir 20-trip-decor.js)
   const matMur = new THREE.MeshStandardMaterial({ color: '#1e1830', emissive: '#12081f', roughness: 0.8, metalness: 0.2, envMapIntensity: 0.5 });
   boiteTrip(L + 2, 3, 1, cx, Y0 + 1.5, TRIP.z1 - 0.5, matMur);
@@ -155,10 +161,11 @@ const murPiste = i => piste[i].type === 'piste';
   for (let k = 0; k < pos.count; k++) uv.push(pos.getX(k) / 4, pos.getZ(k) / 4);   // le grain se répète tous les 4 m
   m.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   m.receiveShadow = true;
-  // Bords : cyan à gauche, rose à droite · pointillés violets au centre
+  // Bords : cyan à gauche, rose à droite · deux lignes pointillées violettes (3 voies)
   rubanTrip(matTripCyan, () => true, s => [auSolT(s, -(s.w - 0.75), 0.05), auSolT(s, -(s.w - 0.45), 0.05)]);
   rubanTrip(matTripRose, () => true, s => [auSolT(s, s.w - 0.45, 0.05), auSolT(s, s.w - 0.75, 0.05)]);
-  rubanTrip(matTripViolet, i => Math.floor(i / 2) % 2 === 0 && !surTremplin(i), s => [auSolT(s, -0.14, 0.05), auSolT(s, 0.14, 0.05)]);
+  for (const c of [-1, 1])                             // 3 voies : deux lignes pointillées violettes
+    rubanTrip(matTripViolet, i => Math.floor(i / 2) % 2 === 0 && !surTremplin(i), s => [auSolT(s, c * s.w / 3 - 0.13, 0.05), auSolT(s, c * s.w / 3 + 0.13, 0.05)]);
   // Vibreurs dans les virages : rose et blanc
   const tv = document.createElement('canvas'); tv.width = 64; tv.height = 8;
   const cv = tv.getContext('2d'); cv.fillStyle = '#ff2bd6'; cv.fillRect(0, 0, 32, 8); cv.fillStyle = '#f2ecff'; cv.fillRect(32, 0, 32, 8);
@@ -253,10 +260,10 @@ for (const b of BOOSTS) {
     marquage(0.2, 1.6, x + 1.4, Y0 + 0.07, z + 0.7, matTripJaune);
   }
   // Muret ouest de la ligne droite (le côté est reste ouvert : c'est l'entrée des stands)
-  boiteTrip(0.6, 1.1, STANDS.z2 - STANDS.z1, STANDS.x - 8.7, Y0 + 0.55, (STANDS.z1 + STANDS.z2) / 2, matSombreTrip);
-  boiteTrip(0.62, 0.16, STANDS.z2 - STANDS.z1, STANDS.x - 8.7, Y0 + 1.15, (STANDS.z1 + STANDS.z2) / 2, matBandeMur, false);
+  boiteTrip(0.6, 1.1, STANDS.z2 - STANDS.z1, STANDS.x - (piste[0].w + 0.7), Y0 + 0.55, (STANDS.z1 + STANDS.z2) / 2, matSombreTrip);
+  boiteTrip(0.62, 0.16, STANDS.z2 - STANDS.z1, STANDS.x - (piste[0].w + 0.7), Y0 + 1.15, (STANDS.z1 + STANDS.z2) / 2, matBandeMur, false);
 }
-const FEUX_TRIP = creerFeux({ x: STANDS.x, y: Y0, z: LIGNE_TRIP - 1.5, rotY: Math.PI, niveau: 'trip', murs: mursTrip,
+const FEUX_TRIP = creerFeux({ x: STANDS.x, y: Y0, z: LIGNE_TRIP - 1.5, rotY: Math.PI, niveau: 'trip', murs: mursTrip, demi: piste[0].w + 1.2,
   matCadre: new THREE.MeshStandardMaterial({ color: '#1a1228', emissive: NEON.violet, emissiveIntensity: 0.35, roughness: 0.4, metalness: 0.5 }) });
 
 // =====================================================================
@@ -428,8 +435,8 @@ const PARKING_TRIP = { x1: -9, x2: 45, z1: 108, z2: 198 };
     new THREE.BoxGeometry(0.52, 0.12, z2 - z1).translate(x2, Y0 + 1.04, (z1 + z2) / 2),
   ]), matTripCyan));
   // Le sol du parking, un peu plus clair, et une allée lumineuse de l'ascenseur à la piste
-  const sol = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), new THREE.MeshStandardMaterial({ color: '#1a1526', roughness: 0.45, metalness: 0.3, envMapIntensity: 0.5 }));
-  sol.rotation.x = -Math.PI / 2; sol.position.set((x1 + x2) / 2, Y0 + 0.015, (z1 + z2) / 2); scene.add(sol);
+  const sol = new THREE.Mesh(solTroue(x1, x2, z1, z2), new THREE.MeshStandardMaterial({ color: '#1a1526', roughness: 0.45, metalness: 0.3, envMapIntensity: 0.5 }));
+  sol.position.y = Y0 + 0.015; scene.add(sol);
   const fleches = [];
   for (let x = 12; x > -6; x -= 3) fleches.push(new THREE.PlaneGeometry(1.6, 0.3).rotateX(-Math.PI / 2).translate(x, Y0 + 0.03, 135));
   scene.add(new THREE.Mesh(fusionnerFormes(fleches), matTripJaune));

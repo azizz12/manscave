@@ -7,14 +7,18 @@ const RAMPE = { z1: 60, z2: 92 };                               // la rampe desc
 // Le niveau -3 : le hangar privé du circuit TRIP (sous le BITCHA Garage, accessible par l'ascenseur avec un code)
 const TRIP = { x1: -265, x2: 212, z1: -125, z2: 335, y: -34, plafond: -16 };
 const Y_TRIP = -17;                                             // en dessous de cette hauteur, on est au niveau -3
+// Le niveau -4 : un grand hangar vide, sous le TRIP (même code que le -3)
+const ETAGE4 = { x1: -70, x2: 110, z1: 40, z2: 230, y: -52, plafond: -40 };
+const Y_ETAGE4 = -39;                                           // en dessous : niveau -4
 
 // Hauteur du sol à un endroit donné (dépend de l'étage où l'on se trouve)
 function hauteurSol(x, z, yActuel) {
   // L'ascenseur : sur la plateforme (ou au-dessus) → sa hauteur ; en dessous → l'étage d'en dessous
   if (yActuel < -3 && x > 15.2 && x < 23.8 && z > 131.2 && z < 138.8) {
     if (yActuel > ASC.y - 1.5) return ASC.y;
-    return yActuel > GARAGE.y - 1.5 ? GARAGE.y : TRIP.y;
+    return yActuel > GARAGE.y - 1.5 ? GARAGE.y : yActuel > TRIP.y - 1.5 ? TRIP.y : ETAGE4.y;
   }
+  if (yActuel < Y_ETAGE4) return ETAGE4.y;                                                 // le hangar vide (niveau -4)
   if (yActuel < Y_TRIP) return hauteurTrip(x, z, yActuel);                                // le hangar TRIP (niveau -3)
   if (yActuel < -10.5 && x > -24 && x < 24 && z > 96 && z < 168) return -14;               // le BITCHA Garage (niveau -2)
   if (yActuel < -10.5 && x > -16 && x < 8 && z >= 168 && z < 196) return -14;               // le stand de tir
@@ -27,7 +31,7 @@ function hauteurSol(x, z, yActuel) {
   if (info && info.type === 'piste' && info.dist < info.w + 0.8 && Math.abs(info.y - yActuel) < 2.5) return info.y;
   return hauteurTerrain(x, z);
 }
-const niveauDe = y => (y < Y_TRIP ? 'trip' : y < -10.5 ? 'garage' : y < -3 ? 'sous-sol' : 'surface');
+const niveauDe = y => (y < Y_ETAGE4 ? 'etage4' : y < Y_TRIP ? 'trip' : y < -10.5 ? 'garage' : y < -3 ? 'sous-sol' : 'surface');
 const memeNiveau = (o, niveau) => o.niveau === 'tous' || (o.niveau || 'surface') === niveau;
 
 const matBeton = std('#8b9097', 0.9);
@@ -150,11 +154,11 @@ const matPortique = std('#1c1f24', 0.5, 0.4);
 const matFeuEteint = new THREE.MeshBasicMaterial({ color: '#3a0f12' });
 const matFeuAllume = new THREE.MeshBasicMaterial({ color: '#ff2a2a' });
 // Un portique de feux au-dessus de la ligne. Sans rotation, les feux regardent vers -Z (la grille est derrière, côté -Z).
-function creerFeux({ x, y, z, rotY = 0, matCadre = matPortique, niveau, murs = mursCamera }) {
+function creerFeux({ x, y, z, rotY = 0, matCadre = matPortique, niveau, murs = mursCamera, demi = 9 }) {   // demi = distance des poteaux au centre
   const g = new THREE.Group();
   const bloc = (l, h, p, bx, by) => { const m = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), matCadre); m.position.set(bx, by, 0); m.castShadow = true; g.add(m); };
-  for (const c of [-1, 1]) bloc(0.5, 4.8, 0.5, c * 9, 2.4);
-  bloc(18.6, 0.9, 0.7, 0, 4.6);
+  for (const c of [-1, 1]) bloc(0.5, 4.8, 0.5, c * demi, 2.4);
+  bloc(2 * demi + 0.6, 0.9, 0.7, 0, 4.6);
   const colonnes = [];
   for (let i = 0; i < 5; i++) {
     const fx = (i - 2) * 1.6;
@@ -166,7 +170,7 @@ function creerFeux({ x, y, z, rotY = 0, matCadre = matPortique, niveau, murs = m
     }));
   }
   g.position.set(x, y, z); g.rotation.y = rotY; scene.add(g); murs.push(g.children[0], g.children[1]);
-  for (const c of [-1, 1]) obstacles.push({ x: x + Math.cos(rotY) * c * 9, z: z - Math.sin(rotY) * c * 9, rayon: 0.45, niveau });   // les 2 poteaux
+  for (const c of [-1, 1]) obstacles.push({ x: x + Math.cos(rotY) * c * demi, z: z - Math.sin(rotY) * c * demi, rayon: 0.45, niveau });   // les 2 poteaux
   let allumees = -1;
   return {
     groupe: g,

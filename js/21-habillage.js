@@ -184,6 +184,26 @@ function habiller(circuit, style) {
   return objets;
 }
 
+// Nettoyage : un bâtiment qui empiète sur la piste (après l'élargissement, ou mal placé) est retiré du décor
+{
+  activerCircuit(CIRCUIT_HAUT);
+  const v = new THREE.Vector3(), retires = new Set();
+  for (const m of mursCamera.slice()) {
+    if (!m.geometry || m.geometry.type !== 'BoxGeometry' || m.parent !== scene) continue;   // (les murs des passages couverts suivent déjà la piste)
+    m.updateMatrixWorld(true); m.geometry.computeBoundingBox();
+    const b = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld);
+    if (b.max.x - b.min.x < 8 || b.max.z - b.min.z < 8 || b.max.x - b.min.x > 150) continue;   // seulement les bâtiments
+    for (let i = 0; i < NB && !retires.has(m); i += 2) {
+      const s = piste[i];
+      for (const lat of [-s.w + 0.3, 0, s.w - 0.3]) {
+        v.set(s.x + s.lx * lat, solPiste(s, lat) + 1.2, s.z + s.lz * lat);
+        if (b.containsPoint(v)) { retires.add(m); break; }
+      }
+    }
+  }
+  for (const m of retires) { scene.remove(m); mursCamera.splice(mursCamera.indexOf(m), 1); }
+}
+
 // Le circuit du haut : style « Grand Prix » (panneaux bleus, écrans blancs et jaunes, projecteurs)
 const objetsHabillageHaut = habiller(CIRCUIT_HAUT, {
   gomme: 0.2, traces: 0.32, fondPanneau: '#1f5fd6', encrePanneau: '#ffffff', cadrePanneau: '#ffffff',

@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="MAN'SCAVE">
 <meta name="theme-color" content="#0d0a16">
 <link rel="apple-touch-icon" href="icones/icone-180.png">
-<link rel="stylesheet" href="css/style.css?v=6c0f239f">
+<link rel="stylesheet" href="css/style.css?v=1fc78b51">
 </head>
 <body>
 
@@ -100,6 +100,9 @@
         <div class="ligne"><label for="volume">Volume</label><input id="volume" type="range" min="0" max="1" step="0.05" value="0.6"></div>
         <div class="ligne"><label for="sensi">Sensibilité de la caméra</label><input id="sensi" type="range" min="0.3" max="2" step="0.1" value="1"></div>
         <div class="ligne"><label for="inverse">Inverser le haut et le bas</label><input id="inverse" type="checkbox"></div>
+        <div class="ligne"><label for="direction">Direction en voiture (téléphone)</label>
+          <select id="direction" class="champ-petit"><option value="joystick">Joystick</option><option value="volant">Volant à l'écran</option><option value="inclinaison">Pencher le téléphone</option></select></div>
+        <div class="ligne"><label for="inverse-inclinaison">Inverser l'inclinaison (si ça tourne à l'envers)</label><input id="inverse-inclinaison" type="checkbox"></div>
         <div class="ligne"><label for="qualite">Qualité graphique</label>
           <select id="qualite" class="champ-petit"><option value="haute">Élevée</option><option value="moyenne">Moyenne</option><option value="basse">Basse (téléphones)</option></select></div>
         <div class="ligne"><label for="option-carte">Mini-carte</label><input id="option-carte" type="checkbox" checked></div>
@@ -129,6 +132,7 @@
   <button data-niveau="-1">-1<small>touche 1</small></button>
   <button data-niveau="-2">-2<small>touche 2</small></button>
   <button data-niveau="-3" class="asc-prive">-3<small>🔒 TRIP</small></button>
+  <button data-niveau="-4" class="asc-prive">-4<small>🔒 hangar</small></button>
 </div>
 <div id="chat-messages" class="hud" aria-live="polite"></div>
 <div id="chat-saisie"><input id="chat-champ" maxlength="120" placeholder="Écris ton message… (Entrée pour envoyer)" autocomplete="off" aria-label="Message"><button id="chat-envoyer">Envoyer</button></div>
@@ -156,7 +160,6 @@
 <div id="points-tir" class="hud"></div>
 <div id="hud-arme" class="hud"><div class="arme-nom">PISTOLET BT-9</div><div class="arme-mun"><span id="munitions">12</span><span id="reserve">/ 60</span></div><div id="score-tir"></div></div>
 <div id="indice-casier" class="hud"></div>
-<div id="indice-porte" class="hud"></div>
 <div id="indice-ami" class="hud"></div>
 <div id="clavier-code" role="dialog" aria-label="Clavier de la porte">
   <div class="code-tete"><b>ACCÈS STAND DE TIR</b><button id="code-fermer" class="dj-btn" aria-label="Fermer">✕</button></div>
@@ -188,6 +191,15 @@
 <button id="btn-e">Monter</button>
 
 <div id="joy"><span></span></div>
+<!-- Volant à l'écran (option « Volant ») -->
+<div id="volant" aria-label="Volant"><svg viewBox="-50 -50 100 100" aria-hidden="true">
+  <circle r="44" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="7"/>
+  <circle r="10" fill="rgba(255,255,255,.85)"/>
+  <path d="M-41 4 L-10 4 M10 4 L41 4 M0 12 L0 41" stroke="rgba(255,255,255,.85)" stroke-width="7" stroke-linecap="round"/>
+  <rect x="-4" y="-49" width="8" height="10" rx="2" fill="#4fd8ff"/></svg></div>
+<!-- Option « Pencher le téléphone » : un repère et un bouton pour remettre le centre -->
+<div id="inclinaison"><span id="inclinaison-curseur"></span></div>
+<button id="btn-recentrer">Recentrer</button>
 <button id="saut">Saut</button>
 <!-- Commandes tactiles (téléphone) : en voiture, des pédales et des boutons à droite ; à pied avec le pistolet, tir / visée / recharge -->
 <!-- Téléphone tenu en hauteur : on demande de le tourner (on peut quand même jouer comme ça) -->
@@ -214,24 +226,24 @@
 <script src="js/01-scene.js?v=541b33a4"></script>
 <script src="js/02-ville.js?v=90884cc1"></script>
 <script src="js/03-modeles-voitures.js?v=774e3299"></script>
-<script src="js/04-sous-sol.js?v=f274bc73"></script>
-<script src="js/05-circuit.js?v=ebd3bfe5"></script>
+<script src="js/04-sous-sol.js?v=08ccf764"></script>
+<script src="js/05-circuit.js?v=90655ef2"></script>
 <script src="js/06-relief-decor.js?v=76c61251"></script>
 <script src="js/07-quartier-parc.js?v=772ea5f5"></script>
 <script src="js/08-voitures.js?v=a77e9d20"></script>
-<script src="js/09-garage.js?v=c9f640c7"></script>
+<script src="js/09-garage.js?v=c55299c3"></script>
 <script src="js/10-personnage.js?v=29cad236"></script>
-<script src="js/11-controles.js?v=999b92fd"></script>
-<script src="js/12-conduite.js?v=783d3f99"></script>
+<script src="js/11-controles.js?v=4213c77c"></script>
+<script src="js/12-conduite.js?v=f02fc649"></script>
 <script src="js/13-son.js?v=96f35e29"></script>
 <script src="js/14-musique-dj.js?v=f7a6ddae"></script>
 <script src="js/15-armes.js?v=569fe48a"></script>
-<script src="js/16-pas-passager.js?v=a482cd04"></script>
+<script src="js/16-pas-passager.js?v=9cb532aa"></script>
 <script src="js/17-multijoueur.js?v=df13ada0"></script>
-<script src="js/18-adversaires-boucle.js?v=963b93aa"></script>
-<script src="js/19-trip.js?v=86a07835"></script>
-<script src="js/20-trip-decor.js?v=024dcfd8"></script>
-<script src="js/21-habillage.js?v=86128bcf"></script>
-<script src="js/22-circuits.js?v=c912738e"></script>
+<script src="js/18-adversaires-boucle.js?v=7c5c2aae"></script>
+<script src="js/19-trip.js?v=baba6228"></script>
+<script src="js/20-trip-decor.js?v=e7c5d63e"></script>
+<script src="js/21-habillage.js?v=02b462a7"></script>
+<script src="js/22-circuits.js?v=9777f9b6"></script>
 </body>
 </html>

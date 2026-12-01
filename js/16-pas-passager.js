@@ -246,6 +246,9 @@ function preparerCarte(circuit) {
 }
 preparerCarte(CIRCUIT_HAUT);
 function majCarte() {
+  const auQuatre = (enVoiture ? vehicule.position.y : etat.y) < Y_ETAGE4;   // au -4, il n'y a pas de circuit : pas de carte
+  if (auQuatre !== (carte.style.display === 'none')) carte.style.display = auQuatre ? 'none' : '';
+  if (auQuatre) return;
   ctxCarte.setTransform(1, 0, 0, 1, 0, 0);
   ctxCarte.clearRect(0, 0, carte.width, carte.height);
   ctxCarte.drawImage(fondCarte, 0, 0);
@@ -289,6 +292,13 @@ const rougePeur = new THREE.Color('#ff3030'), brumePeur = new THREE.Color('#1a00
 function majAmbiance(cible, dt) {
   const y = cible.y;
   majVisibilite(y, cible.z);
+  if (y < Y_ETAGE4) {                                   // le hangar vide du -4 : lumière froide et douce, pas de soleil
+    soleil.intensity = 0; hemi.intensity = 0.9; hemi.color.set('#dfe8ff'); hemi.groundColor.set('#3a3f4a');
+    for (const l of lumieresParking) l.intensity = 0;
+    scene.fog.color.set('#1a1d24'); scene.fog.near = 60; scene.fog.far = 260;
+    scene.environment = envCiel; sousSol = 1;
+    return;
+  }
   if (y < Y_TRIP) {                                     // le hangar TRIP : ni soleil ni ciel, des néons et une brume violette
     const p = majPeur(cible, dt);                       // dans la zone sombre : brume rouge épaisse, lumière qui baisse
     soleil.intensity = 0; hemi.intensity = 1.15 - 0.8 * p;

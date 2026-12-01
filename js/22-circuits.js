@@ -48,6 +48,7 @@ animations.push(() => {
 // DÉMARRAGE DU JEU (en dernier : tous les fichiers sont chargés)
 // =====================================================================
 appliquerCouleurs();
+appliquerDirection();
 NB_TOURS = reglages.tours || 3;
 document.getElementById('fps').style.display = reglages.fps !== false ? 'block' : 'none';
 majSurnom();

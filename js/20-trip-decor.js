@@ -399,3 +399,47 @@ const envTrip = (() => {
   const haut = new THREE.Mesh(new THREE.BoxGeometry(60, 1, 2), new THREE.MeshBasicMaterial({ color: '#b98cff' })); haut.position.y = 40; s.add(haut);
   return new THREE.PMREMGenerator(renderer).fromScene(s).texture;
 })();
+
+// =====================================================================
+// 11c. LE NIVEAU -4 : un grand hangar vide (on y descend avec l'ascenseur, même code que le -3)
+// =====================================================================
+const debutEtage4 = scene.children.length;
+{
+  const { x1, x2, z1, z2, y, plafond } = ETAGE4, L = x2 - x1, P = z2 - z1, H = plafond - y, cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+  const boite4 = (l, h, p, x, yy, z, mat) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), mat); m.position.set(x, yy, z); scene.add(m); mursTrip.push(m);
+    obstacles.push({ boite: true, niveau: 'etage4', minX: x - l / 2, maxX: x + l / 2, minZ: z - p / 2, maxZ: z + p / 2 });
+  };
+  // Sol en béton lissé, troué au puits de l'ascenseur
+  const sol = new THREE.Mesh(solTroue(x1, x2, z1, z2), new THREE.MeshStandardMaterial({ color: '#8d929b', roughness: 0.55, metalness: 0.05 }));
+  sol.position.y = y; scene.add(sol);
+  // Plafond, murs
+  const plaf = new THREE.Mesh(new THREE.PlaneGeometry(L, P).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#3a3e46', roughness: 0.9 }));
+  plaf.position.set(cx, plafond, cz); scene.add(plaf);
+  const matMur4 = new THREE.MeshStandardMaterial({ color: '#b9bec6', roughness: 0.85 });
+  boite4(L + 2, H, 1, cx, y + H / 2, z1 - 0.5, matMur4); boite4(L + 2, H, 1, cx, y + H / 2, z2 + 0.5, matMur4);
+  boite4(1, H, P, x1 - 0.5, y + H / 2, cz, matMur4); boite4(1, H, P, x2 + 0.5, y + H / 2, cz, matMur4);
+  // Des rangées de grandes dalles lumineuses au plafond (lumière sans lampe : rapide à afficher)
+  const dalles = [];
+  for (let x = x1 + 15; x < x2 - 5; x += 20) for (let z = z1 + 15; z < z2 - 5; z += 20) dalles.push(new THREE.PlaneGeometry(7, 1.4).rotateX(Math.PI / 2).translate(x, plafond - 0.05, z));
+  scene.add(new THREE.Mesh(fusionnerFormes(dalles), new THREE.MeshBasicMaterial({ color: '#f4f8ff' })));
+  // Le puits de l'ascenseur : murs du -4 jusqu'au sol du TRIP, et une bande jaune et noire au sol
+  const matPuits4 = new THREE.MeshStandardMaterial({ color: '#6b7079', roughness: 0.8 });
+  const hp = TRIP.y - y, yp = y + hp / 2;
+  for (const z of [ASC.z1 - 0.3, ASC.z2 + 0.3]) boite4(ASC.x2 - ASC.x1 + 0.6, hp, 0.6, (ASC.x1 + ASC.x2) / 2, yp, z, matPuits4);
+  boite4(0.6, hp, ASC.z2 - ASC.z1 + 1.2, ASC.x2 + 0.3, yp, (ASC.z1 + ASC.z2) / 2, matPuits4);
+  const linteau = new THREE.Mesh(new THREE.BoxGeometry(0.7, hp - 5.5, ASC.z2 - ASC.z1 + 1.2), matPuits4);
+  linteau.position.set(ASC.x1 - 0.35, y + 5.5 + (hp - 5.5) / 2, (ASC.z1 + ASC.z2) / 2); scene.add(linteau);
+  const bande = new THREE.Mesh(new THREE.PlaneGeometry(1.2, ASC.z2 - ASC.z1).rotateX(-Math.PI / 2), matRayure);
+  bande.position.set(ASC.x1 - 0.9, y + 0.02, (ASC.z1 + ASC.z2) / 2); scene.add(bande);
+  const panneau = creerPanneau('Niveau -4', 'Hangar · ascenseur ↑ touches 1 · 2 · 3');
+  panneau.position.set(ASC.x1 - 1, y + 6.4, (ASC.z1 + ASC.z2) / 2); scene.add(panneau);
+}
+// Le garde-corps du -4 (fermé quand la plateforme n'est pas là)
+{
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.0, ASC.z2 - ASC.z1), matRayure);
+  m.position.set(ASC.x1 - 0.55, ETAGE4.y + 0.5, (ASC.z1 + ASC.z2) / 2); m.visible = false; scene.add(m);
+  gardeCorps.push({ m, y: ETAGE4.y, obstacle: { boite: true, niveau: 'etage4', minX: ASC.x1 - 0.7, maxX: ASC.x1 - 0.4, minZ: ASC.z1, maxZ: ASC.z2 } });
+}
+const objetsEtage4 = scene.children.slice(debutEtage4).filter(o => !gardeCorps.some(g => g.m === o));
+for (const o of objetsEtage4) o.visible = false;

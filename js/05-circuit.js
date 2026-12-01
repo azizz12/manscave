@@ -37,7 +37,8 @@ const CASE = 24;                                       // taille des cases de la
 //   ySol  : hauteur du sol autour du circuit (le virage relevé et les ponts se calculent par rapport à lui)
 //   typeDe(x, y, z) : 'piste' (avec des murs) ou 'ville' (zone ouverte, sans murs, où l'on roule librement)
 //   plancher : la piste ne descend jamais sous le sol (la courbe lisse « déborde » parfois de quelques centimètres)
-function construireCircuit(id, points, { ySol = 0, typeDe = () => 'piste', plancher = false } = {}) {
+//   largeur(x, y, z, w) : pour élargir la piste à certains endroits (renvoie la nouvelle demi-largeur)
+function construireCircuit(id, points, { ySol = 0, typeDe = () => 'piste', plancher = false, largeur = (x, y, z, w) => w } = {}) {
   const courbe = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(p[0], p[2], p[1])), true, 'centripetal');
   const longueur = courbe.getLength();
   const nb = Math.round(longueur / 4), pas = longueur / nb;
@@ -56,7 +57,7 @@ function construireCircuit(id, points, { ySol = 0, typeDe = () => 'piste', planc
     if (plancher) p.y = Math.max(p.y, ySol);
     let tx = suivant.x - avant.x, tz = suivant.z - avant.z;
     const n = Math.hypot(tx, tz); tx /= n; tz /= n;
-    ech.push({ x: p.x, y: p.y, z: p.z, tx, tz, lx: -tz, lz: tx, w: moyenne(p.x, p.z, 3), releveDeg: moyenne(p.x, p.z, 4),
+    ech.push({ x: p.x, y: p.y, z: p.z, tx, tz, lx: -tz, lz: tx, w: largeur(p.x, p.y, p.z, moyenne(p.x, p.z, 3)), releveDeg: moyenne(p.x, p.z, 4),
                type: typeDe(p.x, p.y, p.z), courbure: 0, releve: 0, bosse: 0, pont: false, kv: 0 });
   }
   for (let i = 0; i < nb; i++) {                       // courbure = à quel point ça tourne (1 / rayon)
@@ -123,8 +124,42 @@ function indiceProche(x, z) {
 }
 // Les attractions d'un circuit (positions données en x, z ; on retrouve l'endroit de la piste le plus proche)
 //   sauts : tremplins · boosts : plaques d'accélération · barrieres : barrières mobiles · pneus : piles de pneus [x, z, lat]
-function equiperCircuit(c, { sauts = [], boosts = [], barrieres = [], pneus = [] }) {
+// Les débuts de longues lignes droites, juste à la sortie d'un virage : c'est là qu'un boost ou un tremplin a du sens
+// (jamais juste avant un virage). Renvoie [{ i: indice de sortie, droit: longueur droite en m }], les plus longues d'abord.
+function sortiesDeVirage(ySol) {
+  const k = piste.map((s, i) => { let m = 0; for (let d = -2; d <= 2; d++) m += piste[(i + d + NB) % NB].courbure; return m / 5; });
+  const ok = i => piste[i].type === 'piste' && !piste[i].pont && piste[i].y > ySol - 1;
+  const liste = [];
+  for (let i = 0; i < NB; i++) {
+    const avant = (i - 1 + NB) % NB;                   // on sort d'un virage (ou d'un tunnel, d'un pont…) ici
+    if (Math.abs(k[i]) >= 1 / 110 || !ok(i) || (Math.abs(k[avant]) < 1 / 110 && ok(avant))) continue;
+    let n = 0;
+    while (n < 140 && Math.abs(k[(i + n) % NB]) < 1 / 110 && ok((i + n) % NB)) n++;   // (une courbe très douce compte comme droite)
+    if (n * PAS_PISTE >= 90) liste.push({ i, droit: n * PAS_PISTE });
+  }
+  return liste.sort((a, b) => b.droit - a.droit || a.i - b.i);
+}
+// Choisit des places logiques : nSauts tremplins sur les plus longues lignes droites (au moins 180 m),
+// puis nBoosts accélérateurs à la sortie des virages, bien espacés
+function placesLogiques(nSauts, nBoosts, ySol) {
+  const ecart = (a, b) => { const d = Math.abs(a - b) % NB; return Math.min(d, NB - d); };
+  const sorties = sortiesDeVirage(ySol), prises = [], loin = (i, n) => prises.every(p => ecart(i, p) > n);
+  const sauts = [], boosts = [];
+  for (const s of sorties) if (sauts.length < nSauts && s.droit >= 180 && loin(s.i, NB / 6)) {
+    const i = (s.i + 10) % NB; sauts.push(i); prises.push(i);
+  }
+  for (const s of sorties) if (boosts.length < nBoosts && s.droit >= 130 && loin(s.i, NB / 12)) {   // au moins 130 m de ligne droite après
+    const i = (s.i + 2) % NB; boosts.push(i); prises.push(i);
+  }
+  return { sauts, boosts };
+}
+function equiperCircuit(c, { sauts = [], boosts = [], barrieres = [], pneus = [], auto = null }) {
   activerCircuit(c);
+  if (auto) {                                           // boosts et tremplins placés automatiquement, là où c'est logique
+    const p = placesLogiques(auto.sauts.length, auto.boosts, c.ySol);
+    sauts = p.sauts.map((i, k) => ({ x: piste[i].x, z: piste[i].z, ...auto.sauts[k] }));
+    boosts = p.boosts.map(i => ({ x: piste[i].x, z: piste[i].z }));
+  }
   c.sauts = sauts.map(saut => ({ ...saut, i0: indiceProche(saut.x, saut.z), n: Math.round(saut.longueur / PAS_PISTE) }));
   for (const saut of c.sauts) for (let k = 0; k <= saut.n; k++) piste[(saut.i0 + k) % NB].bosse = saut.hauteur * Math.pow(k / saut.n, 1.3);
   c.boosts = boosts.map(b => ({ ...b, i: indiceProche(b.x, b.z) }));
@@ -134,7 +169,11 @@ function equiperCircuit(c, { sauts = [], boosts = [], barrieres = [], pneus = []
   activerCircuit(c);
 }
 
-const CIRCUIT_HAUT = construireCircuit('haut', POINTS_CIRCUIT, { typeDe: (x, y, z) => (dansVille(x, z) && y < -0.3 ? 'ville' : 'piste') });
+// Hors de la ville (rues entre les immeubles) et du sous-sol, la piste est élargie : 3 voies bien larges
+const CIRCUIT_HAUT = construireCircuit('haut', POINTS_CIRCUIT, {
+  typeDe: (x, y, z) => (dansVille(x, z) && y < -0.3 ? 'ville' : 'piste'),
+  largeur: (x, y, z, w) => (dansVille(x, z) || (Math.abs(x) < 12 && z < 280) ? w : Math.max(w * 1.3, w < 6 ? 7.2 : 9.5)),
+});
 Object.assign(CIRCUIT_HAUT, {
   nom: 'Circuit MAN\'SCAVE',
   places: [[-3, 144], [3, 138], [-3, 132], [3, 126]],   // grille de départ (en quinconce, comme en F1)
@@ -145,8 +184,7 @@ Object.assign(CIRCUIT_HAUT, {
 // Accélérateurs : des plaques lumineuses qui donnent un coup de boost
 // Barrières mobiles : elles glissent d'un côté à l'autre de la piste · Piles de pneus fixes (à éviter) à la sortie de l'épingle
 equiperCircuit(CIRCUIT_HAUT, {
-  sauts: [{ x: 0, z: 352, longueur: 26, hauteur: 2.3 }, { x: -262, z: 104, longueur: 24, hauteur: 3.2 }],
-  boosts: [{ x: 0, z: 300 }, { x: 512, z: 444 }, { x: 165, z: 420 }, { x: -262, z: 150 }, { x: -130, z: 0 }],
+  auto: { sauts: [{ longueur: 26, hauteur: 2.3 }, { longueur: 24, hauteur: 2.8 }], boosts: 5 },
   barrieres: [{ x: 350, z: 424, vitesse: 1.25, phase: 0 }, { x: 292, z: 423, vitesse: 1.05, phase: 2.1 }],
   pneus: [[-282, 598, 3.4], [-298, 612, -3.4], [-316, 622, 3.4]],
 });
@@ -224,7 +262,8 @@ const texAsphalte = (() => {
 // Lignes blanches sur les bords et pointillés au centre
 const matLigneBlanche = new THREE.MeshStandardMaterial({ color: '#f4f4f4', roughness: 0.6 });
 for (const c of [-1, 1]) ruban(matLigneBlanche, surPisteExt, s => [auSol(s, c * (s.w - 0.75), 0.045), auSol(s, c * (s.w - 0.5), 0.045)]);
-ruban(matLigneBlanche, i => surPisteExt(i) && Math.floor(i / 2) % 2 === 0 && !surTremplin(i), s => [auSol(s, -0.12, 0.045), auSol(s, 0.12, 0.045)]);
+for (const c of [-1, 1])                               // 3 voies : deux lignes pointillées
+  ruban(matLigneBlanche, i => surPisteExt(i) && Math.floor(i / 2) % 2 === 0 && !surTremplin(i), s => [auSol(s, c * s.w / 3 - 0.11, 0.045), auSol(s, c * s.w / 3 + 0.11, 0.045)]);
 // Vibreurs rouges et blancs dans les virages (là où la courbure est forte)
 const rouge = new THREE.Color('#d8262f'), blanc = new THREE.Color('#f2f2f2'), jaune = new THREE.Color('#ffc21a'), noirC = new THREE.Color('#15161a');
 const virage = i => surPisteExt(i) && Math.abs(piste[i].courbure) > 1 / 160;

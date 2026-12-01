@@ -571,6 +571,8 @@ function boucle() {
   if (appuye('droite') || touches.arrowright) cote += 1;
   // Sur téléphone, en voiture : le joystick sert SEULEMENT à tourner ; les pédales GAZ / FREIN commandent la vitesse
   if (joystick.id !== null) { cote = joystick.x; if (!enVoiture) avant = -joystick.y; }
+  majDirectionTactile(dt);
+  if (directionTactile.valeur !== null) cote = directionTactile.valeur;   // volant à l'écran ou téléphone penché
   if (enVoiture && (pedales.gaz || pedales.frein)) avant = (pedales.gaz ? 1 : 0) - (pedales.frein ? 1 : 0);
   if (!enJeu) { avant = 0; cote = 0; }
   if (enVoiture && (auto.vrille || 0) > 0) { avant = 0; cote = 0; }   // en vrille : plus de contrôle
@@ -778,7 +780,8 @@ function boucle() {
     // Au sous-sol, la caméra reste sous le plafond
     if (cibleCamera.y < -3 && camera.position.z > RAMPE.z2 - 1 && camera.position.z < 178) camera.position.y = Math.min(camera.position.y, -1);
     if (!modeVoiture) camera.position.y = Math.max(camera.position.y, hauteurSol(camera.position.x, camera.position.z, cibleCamera.y) + 0.25);   // jamais sous le sol
-    if (cibleCamera.y < Y_TRIP) camera.position.y = Math.min(camera.position.y, TRIP.plafond - 0.5);              // ni dans le plafond du hangar TRIP
+    if (cibleCamera.y < Y_ETAGE4) camera.position.y = Math.min(camera.position.y, ETAGE4.plafond - 0.5);              // ni dans celui du -4
+    else if (cibleCamera.y < Y_TRIP) camera.position.y = Math.min(camera.position.y, TRIP.plafond - 0.5);              // ni dans le plafond du hangar TRIP
     else if (cibleCamera.y < -10.5) camera.position.y = Math.min(camera.position.y, GARAGE.plafond - 0.3);           // ni dans le plafond du garage
     camera.lookAt(vise.x, vise.y + (armeEnMain() ? reculVue : 0), vise.z);
   }
