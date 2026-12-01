@@ -260,7 +260,7 @@ function planterParPaquets(geo, liste, taillePaquet, ombre) {
 }
 // --- Panneaux publicitaires le long de la piste
 {
-  const pubs = [['BITCHA GARAGE', '#141B34', '#FFD23F'], ['ROBOCAM', '#d8262f', '#ffffff'], ['YNOV RACING', '#1d6fe0', '#ffffff'],
+  const pubs = [['BITCHA GARAGE', '#141B34', '#FFD23F'], ['MAN\'SCAVE', '#d8262f', '#ffffff'], ['YNOV RACING', '#1d6fe0', '#ffffff'],
                 ['TURBO FUEL', '#16171a', '#3ef08a'], ['LUNA PARK →', '#ff5fd2', '#ffffff'], ['FULL GAS', '#ff8a1e', '#141B34']];
   const mats = pubs.map(([texte, fond, encre]) => {
     const t = document.createElement('canvas'); t.width = 512; t.height = 128;
@@ -323,7 +323,7 @@ tribune(-222, 560, 70, Math.PI / 2);                    // face au tour du parc 
     scene.add(p);
   }
 }
-// Arche « RoboCam Circuit » au-dessus de la sortie du tunnel
+// Arche « MAN'SCAVE Circuit » au-dessus de la sortie du tunnel
 {
   const s = piste[indiceProche(0, 275)];
   const g = new THREE.Group();
@@ -335,7 +335,7 @@ tribune(-222, 560, 70, Math.PI / 2);                    // face au tour du parc 
   const c = t.getContext('2d');
   c.fillStyle = '#141B34'; c.fillRect(0, 0, 1024, 128);
   c.fillStyle = '#FFD23F'; c.font = '900 84px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText('ROBOCAM CIRCUIT', 512, 68);
+  c.fillText('MAN\'SCAVE CIRCUIT', 512, 68);
   const bandeau = new THREE.Mesh(new THREE.BoxGeometry(2 * s.w + 3.2, 1.6, 0.5),
     [std('#141B34'), std('#141B34'), std('#141B34'), std('#141B34'), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(t), emissive: '#ffffff', emissiveMap: new THREE.CanvasTexture(t), emissiveIntensity: 0.6 }), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(t) })]);
   bandeau.position.y = 7.2; bandeau.castShadow = true; g.add(bandeau);

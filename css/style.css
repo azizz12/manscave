@@ -399,3 +399,12 @@
     #ascenseur button.actif small { color: #0b1020 !important; }
       #multi { font-size: 12px; font-weight: 600; }
   }
+
+  /* ---------- Ordinateur aussi : boutons du jeu en verre (même style moderne que sur téléphone) ---------- */
+  #btn-menu, #btn-vue, #multi {
+    background: rgba(18, 22, 32, .38) !important; color: #fff !important; border: 1px solid rgba(255, 255, 255, .35) !important;
+    -webkit-backdrop-filter: blur(10px) saturate(140%); backdrop-filter: blur(10px) saturate(140%);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .2) !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  }
+  #btn-menu:hover, #btn-vue:hover { background: rgba(255, 255, 255, .22) !important; }
+  #carte, #objet { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, .18); }

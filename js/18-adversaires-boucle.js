@@ -794,6 +794,7 @@ function boucle() {
   soleil.position.set(cibleCamera.x + 70, 55, cibleCamera.z + 35);
   soleil.target.position.set(cibleCamera.x, 0, cibleCamera.z);
   ciel.position.copy(camera.position);
+  ciel.material.uniforms.temps.value += dt;            // les nuages avancent
 
   renderer.render(scene, camera);
   requestAnimationFrame(boucle);

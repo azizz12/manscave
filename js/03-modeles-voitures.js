@@ -205,6 +205,14 @@ function bandeSculptee(caisse, verriere, demiLargeur) {
   return lofter(sections, 16, 2);
 }
 
+const GEO_OMBRE_VOITURE = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const MAT_OMBRE_VOITURE = (() => {
+  const t = document.createElement('canvas'); t.width = t.height = 64;
+  const c = t.getContext('2d'), g = c.createRadialGradient(32, 32, 4, 32, 32, 32);
+  g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(0.6, 'rgba(0,0,0,.3)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+  return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(t), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+})();
 function creerVoiture(nom, couleur) {
   const d = DESIGNS[nom];
   const voiture = new THREE.Group();
@@ -392,5 +400,49 @@ function creerVoiture(nom, couleur) {
   }
   voiture.traverse(o => { if (o.isMesh && o.material !== M.vitre) { o.castShadow = true; o.receiveShadow = true; } });
   voiture.peinture = peinture;
+  // Une ombre douce au sol, sous la voiture
+  const boite = new THREE.Box3().setFromObject(voiture), taille = boite.getSize(new THREE.Vector3());
+  const ombreV = new THREE.Mesh(GEO_OMBRE_VOITURE, MAT_OMBRE_VOITURE);
+  ombreV.scale.set(taille.x * 1.25, 1, taille.z * 1.5); ombreV.position.set((boite.min.x + boite.max.x) / 2, 0.03, 0); ombreV.renderOrder = 1;
+  voiture.add(ombreV);
+  // Optimisation : une voiture compte plus de 100 pièces. Les pièces fixes qui ont le même matériau sont réunies
+  // en une seule : la carte graphique dessine ~15 morceaux au lieu de ~120 (les roues, le volant et la bande restent à part)
+  for (const roue of voiture.roues) { fusionnerPieces(roue.tourne); fusionnerPieces(roue, [roue.tourne]); }
+  fusionnerPieces(voiture, [voiture.volant, voiture.bande, ...voiture.roues]);
   return voiture;
+}
+// Réunit les géométries (positions, normales et, si toutes en ont, coordonnées de texture)
+function fusionnerGeometries(geos) {
+  const avecUV = geos.every(g => g.attributes.uv);
+  const pos = [], nor = [], uv = [];
+  for (let g of geos) {
+    if (g.index) g = g.toNonIndexed();
+    if (!g.attributes.normal) g.computeVertexNormals();
+    pos.push(g.attributes.position.array); nor.push(g.attributes.normal.array);
+    if (avecUV) uv.push(g.attributes.uv.array);
+  }
+  const coller = l => { const n = l.reduce((a, t) => a + t.length, 0), r = new Float32Array(n); let o = 0; for (const t of l) { r.set(t, o); o += t.length; } return r; };
+  const r = new THREE.BufferGeometry();
+  r.setAttribute('position', new THREE.BufferAttribute(coller(pos), 3));
+  r.setAttribute('normal', new THREE.BufferAttribute(coller(nor), 3));
+  if (avecUV) r.setAttribute('uv', new THREE.BufferAttribute(coller(uv), 2));
+  return r;
+}
+// Dans un groupe : les pièces sans enfants, avec le même matériau (et les mêmes réglages), deviennent une seule pièce
+function fusionnerPieces(groupe, garder = []) {
+  const paquets = new Map();
+  for (const m of groupe.children) {
+    if (!m.isMesh || m.children.length || garder.includes(m)) continue;
+    const cle = `${m.material.uuid}|${m.renderOrder}|${m.castShadow}|${m.receiveShadow}|${m.visible}`;
+    if (!paquets.has(cle)) paquets.set(cle, []);
+    paquets.get(cle).push(m);
+  }
+  for (const liste of paquets.values()) {
+    if (liste.length < 2) continue;
+    const geos = liste.map(m => { m.updateMatrix(); return m.geometry.clone().applyMatrix4(m.matrix); });
+    const un = new THREE.Mesh(fusionnerGeometries(geos), liste[0].material);
+    Object.assign(un, { renderOrder: liste[0].renderOrder, castShadow: liste[0].castShadow, receiveShadow: liste[0].receiveShadow });
+    for (const m of liste) groupe.remove(m);
+    groupe.add(un);
+  }
 }
