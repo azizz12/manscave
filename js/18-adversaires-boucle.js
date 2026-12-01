@@ -570,6 +570,8 @@ function boucle() {
   if (appuye('gauche') || touches.arrowleft) cote -= 1;
   if (appuye('droite') || touches.arrowright) cote += 1;
   if (joystick.id !== null) { avant = -joystick.y; cote = joystick.x; }
+  // Sur téléphone, en voiture : les pédales GAZ / FREIN commandent la vitesse, le joystick sert juste à tourner
+  if (enVoiture && (pedales.gaz || pedales.frein)) avant = (pedales.gaz ? 1 : 0) - (pedales.frein ? 1 : 0);
   if (!enJeu) { avant = 0; cote = 0; }
   if (enVoiture && (auto.vrille || 0) > 0) { avant = 0; cote = 0; }   // en vrille : plus de contrôle
 
@@ -710,8 +712,15 @@ function boucle() {
     dernierIndice = indice;
   }
   $('compteur').style.display = enVoiture ? 'block' : 'none';
-  $('btn-e').style.display = tactile && (enVoiture || pres || presConsole()) ? 'block' : 'none';
-  $('btn-e').textContent = enVoiture ? 'Sortir' : presConsole() ? 'Bouton' : 'Monter';
+  // Le bouton d'action du téléphone (la touche E de l'ordinateur) : il apparaît dès qu'il y a quelque chose à faire
+  const actionPossible = enVoiture || pres || presConsole() || passager || presDJ() || presCasier()
+    || (!porte.ouverte && (presClavier() || presBoutonInterieur())) || (!enVoiture && !!voitureAmieProche());
+  $('btn-e').style.display = tactile && actionPossible ? 'block' : 'none';
+  $('btn-e').textContent = enVoiture ? 'Sortir' : passager ? 'Descendre' : presConsole() ? 'Bouton' : presDJ() ? 'DJ' : presCasier() ? 'Pistolet'
+    : !porte.ouverte && (presClavier() || presBoutonInterieur()) ? 'Porte' : 'Monter';
+  document.body.classList.toggle('en-voiture', enVoiture && enJeu);
+  document.body.classList.toggle('avec-arme', armeEnMain() && enJeu);
+  if (!enVoiture && (pedales.gaz || pedales.frein)) pedales.gaz = pedales.frein = false;
   btnSaut.textContent = enVoiture ? 'Frein' : 'Saut';
   $('btn-objet').style.display = tactile && enVoiture && objetJoueur ? 'block' : 'none';
   $('btn-chat').style.display = tactile && enJeu && salle ? 'block' : 'none';

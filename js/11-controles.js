@@ -270,6 +270,24 @@ document.getElementById('btn-e').addEventListener('pointerdown', e => { e.stopPr
 document.getElementById('btn-objet').addEventListener('pointerdown', e => { e.stopPropagation(); utiliserObjetJoueur(); });
 document.getElementById('btn-vue').addEventListener('click', e => { e.stopPropagation(); changerVue(); e.currentTarget.blur(); });
 
+// --- Commandes tactiles de la voiture et du pistolet
+// maintenir(bouton, quandAppuye, quandLache) : le bouton reste « enfoncé » tant que le doigt est dessus
+const pedales = { gaz: false, frein: false };
+function maintenir(id, quandAppuye, quandLache = () => {}) {
+  const b = document.getElementById(id);
+  const lacher = e => { if (!b.classList.contains('appuye')) return; b.classList.remove('appuye'); quandLache(e); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); b.setPointerCapture(e.pointerId); b.classList.add('appuye'); quandAppuye(e); });
+  b.addEventListener('pointerup', lacher); b.addEventListener('pointercancel', lacher); b.addEventListener('lostpointercapture', lacher);
+}
+maintenir('pv-gaz', () => { pedales.gaz = true; }, () => { pedales.gaz = false; });
+maintenir('pv-frein', () => { pedales.frein = true; }, () => { pedales.frein = false; });
+maintenir('pv-fm', () => { freinTactile = true; }, () => { freinTactile = false; });
+maintenir('pv-arriere', () => { regardArriere = true; }, () => { regardArriere = false; });
+maintenir('pv-piste', () => { if (enJeu && enVoiture) replacerVoiture(); });
+maintenir('pa-tir', () => { if (enJeu) tirer(); });
+maintenir('pa-viser', () => { viser = !viser; document.getElementById('pa-viser').classList.toggle('actif', viser); });   // un appui : viser ; un autre : arrêter
+maintenir('pa-recharger', () => { if (enJeu) recharger(); });
+
 function sauter() {
   if (enJeu && etat.auSol) { etat.vitesseY = 5.6; etat.auSol = false; }
 }

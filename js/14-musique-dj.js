@@ -146,7 +146,7 @@ function majPanneauDJ() {
   $('dj-titre').textContent = m ? m.nom : 'Rien pour l\'instant';
   $('dj-play').textContent = dj.id && !dj.el.paused ? '❚❚' : '▶';
 }
-const presDJ = () => !enVoiture && etat.y < -10.5 && Math.hypot(etat.x - DJ.x - (-1.4), etat.z - DJ.z) < 2.6;
+const presDJ = () => !enVoiture && niveauDe(etat.y) === 'garage' && Math.hypot(etat.x - DJ.x - (-1.4), etat.z - DJ.z) < 2.6;
 function ouvrirDJ() {
   dj.ouvert = true; $('panneau-dj').classList.add('ouvert');
   if (document.pointerLockElement) { liberationVoulue = true; document.exitPointerLock(); }

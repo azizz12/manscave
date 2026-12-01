@@ -281,3 +281,43 @@
   #saut { position: fixed; right: 28px; bottom: 40px; width: 78px; height: 78px; border-radius: 50%; border: 0;
           background: #FFC93C; color: #17324a; font: 700 15px system-ui; box-shadow: 0 4px 12px rgba(0,0,0,.2); display: none; }
   @media (pointer: coarse) { #joy, #saut { display: block; } }
+  /* ---------- Commandes tactiles (téléphone) ---------- */
+  #pad-voiture, #pad-arme { display: none; }
+  #pad-voiture button, #pad-arme button { position: fixed; border: 0; z-index: 3; touch-action: none; user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+  .pv-pedale { bottom: 22px; width: 88px; border-radius: 18px; font: 900 17px system-ui; color: #fff; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px; }
+  .pv-pedale small { font: 600 9px system-ui; opacity: .85; }
+  #pv-gaz { right: 18px; height: 128px; background: linear-gradient(#2fd17a, #13924f); }
+  #pv-frein { right: 116px; height: 92px; background: linear-gradient(#ff5a5f, #b3202a); }
+  .pv-rond { width: 60px; height: 60px; border-radius: 50%; background: rgba(20,26,38,.82); color: #fff; font: 700 10px/1.15 system-ui;
+    border: 2px solid rgba(255,255,255,.35) !important; }
+  #pv-fm { right: 22px; bottom: 166px; background: #ffc93c; color: #17324a; }
+  #pv-arriere { right: 90px; bottom: 166px; }
+  #pv-piste { right: 158px; bottom: 166px; }
+  #pad-voiture button.appuye, #pad-arme button.appuye { transform: scale(.93); filter: brightness(1.25); }
+  #pa-tir { right: 22px; bottom: 136px; width: 84px; height: 84px; border-radius: 50%; background: linear-gradient(#ff5a5f, #b3202a); color: #fff; font: 900 15px system-ui; }
+  #pa-viser { right: 120px; bottom: 150px; }
+  #pa-viser.actif { background: #4fd8ff; color: #0b1020; }
+  #pa-recharger { right: 188px; bottom: 150px; }
+  @media (pointer: coarse) {
+    body.en-voiture #pad-voiture, body.avec-arme #pad-arme { display: block; }
+    body.en-voiture #saut { display: none; }                 /* le frein à main a son propre bouton */
+    body.en-voiture #btn-e { right: 16px; bottom: auto; top: 70px; width: 72px; height: 44px; border-radius: 12px; }   /* « Sortir », en haut */
+    body.en-voiture #btn-objet { right: 226px; bottom: 166px; width: 60px; height: 60px; }
+    body.en-voiture #objet { bottom: 240px; }
+    body.en-voiture #compteur { left: 32%; }               /* le compteur laisse la place aux pédales */
+    body.en-voiture #aspiration { left: 32%; }
+    /* L'ascenseur : à droite (le pouce gauche est sur le joystick), avec de gros boutons */
+    #ascenseur { left: auto; right: 14px; top: 46%; padding: 10px 8px; gap: 8px; }
+    #ascenseur button { width: 64px; height: 54px; font-size: 20px; }
+    body.en-voiture #ascenseur { right: 300px; top: 44%; }
+    #ascenseur { right: 118px; top: 45%; }
+    #ascenseur button { height: 46px; } #ascenseur button small { display: none; } #ascenseur button.asc-prive small { display: block; }
+    /* La droite de l'écran est pour les boutons : la mini-carte, l'objet et le pistolet passent à gauche, au-dessus du joystick */
+    #carte { left: 14px; right: auto; top: 62px; width: 112px; height: 112px; }
+    body.en-voiture #objet { left: 134px; right: auto; top: 62px; bottom: auto; }
+    #hud-arme { left: 134px; right: auto; top: 62px; bottom: auto; text-align: left; }
+    #hud-arme .arme-mun { font-size: 32px; }
+    body.en-voiture #btn-chat { right: 214px; bottom: 30px; }
+  }

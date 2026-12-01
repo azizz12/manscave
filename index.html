@@ -181,6 +181,19 @@
 
 <div id="joy"><span></span></div>
 <button id="saut">Saut</button>
+<!-- Commandes tactiles (téléphone) : en voiture, des pédales et des boutons à droite ; à pied avec le pistolet, tir / visée / recharge -->
+<div id="pad-voiture" aria-label="Commandes de la voiture">
+  <button id="pv-gaz" class="pv-pedale">GAZ</button>
+  <button id="pv-frein" class="pv-pedale">FREIN<small>et marche arrière</small></button>
+  <button id="pv-fm" class="pv-rond">Frein<br>à main</button>
+  <button id="pv-arriere" class="pv-rond">Voir<br>derrière</button>
+  <button id="pv-piste" class="pv-rond">Remettre<br>en piste</button>
+</div>
+<div id="pad-arme" aria-label="Commandes du pistolet">
+  <button id="pa-tir">TIRER</button>
+  <button id="pa-viser" class="pv-rond">Viser</button>
+  <button id="pa-recharger" class="pv-rond">Recharger</button>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/01-scene.js"></script>

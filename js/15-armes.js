@@ -62,13 +62,13 @@ for (let k = 0; k < 3; k++) {
   const p = creerPistolet(); p.scale.setScalar(1.5); p.rotation.set(0, Math.PI / 2, 0); p.position.set(-0.55 + k * 0.55, 1.45, 0.3);
   casier.groupe.add(p); casier.pistolets.push(p);
 }
-const presCasier = () => !enVoiture && etat.y < -10.5 && Math.hypot(etat.x - casier.x, etat.z - casier.z) < 2.4;
+const presCasier = () => !enVoiture && niveauDe(etat.y) === 'garage' && Math.hypot(etat.x - casier.x, etat.z - casier.z) < 2.4;
 function prendreOuRangerArme() {
   if (!arme.equipee) {
     Object.assign(arme, { equipee: true, chargeur: ARME.capacite, reserve: ARME.reserveMax, recharge: 0 });
     hauteurCamera = 0.02;                                // la vue se met à l'horizontale, prête à viser
     casier.pistolets[0].visible = false;
-    banniereArme('ARMED', 'Clic gauche : tirer · clic droit : viser · [R] : recharger');
+    banniereArme('ARMED', matchMedia('(pointer: coarse)').matches ? 'Boutons TIRER · Viser · Recharger à droite' : 'Clic gauche : tirer · clic droit : viser · [R] : recharger');
     sonArme('arme');
   } else {
     arme.equipee = false; casier.pistolets[0].visible = true;
@@ -364,7 +364,8 @@ function majArmes(dt) {
   // Petite indication « E » devant le casier
   const pres = enJeu && presCasier();
   const ind = $('indice-casier');
-  if (pres) ind.textContent = arme.equipee ? '🔫 Ranger le pistolet · touche E' : '🔫 Prendre le pistolet · touche E';
+  const nomBouton = matchMedia('(pointer: coarse)').matches ? 'bouton Pistolet' : 'touche E';
+  if (pres) ind.textContent = arme.equipee ? `🔫 Ranger le pistolet · ${nomBouton}` : `🔫 Prendre le pistolet · ${nomBouton}`;
   if (pres !== (ind.style.display === 'block')) ind.style.display = pres ? 'block' : 'none';
   majHudArme();
 }

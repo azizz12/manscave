@@ -557,8 +557,8 @@ const porte = { ouverte: false, t: 0, minuteur: 0, x0: -13.5, z: GARAGE.z2 + 0.5
 // Les empreintes des codes (on ne garde jamais les codes eux-mêmes dans le jeu) : porte du stand de tir et niveau -3
 const EMPREINTE_CODE = 0x26eaa420, EMPREINTE_TRIP = 0xb2f55327;
 function empreinte(texte, sel = 'manscave-porte:') { let h = 0x811c9dc5; for (const c of new TextEncoder().encode(sel + texte)) { h ^= c; h = Math.imul(h, 0x01000193) >>> 0; } return h; }
-const presClavier = () => !enVoiture && etat.y < -10.5 && Math.hypot(etat.x + 10.85, etat.z - (porte.z - 1.1)) < 1.8;
-const presBoutonInterieur = () => !enVoiture && etat.y < -10.5 && Math.hypot(etat.x + 10.85, etat.z - (porte.z + 1.1)) < 1.8;
+const presClavier = () => !enVoiture && niveauDe(etat.y) === 'garage' && Math.hypot(etat.x + 10.85, etat.z - (porte.z - 1.1)) < 1.8;
+const presBoutonInterieur = () => !enVoiture && niveauDe(etat.y) === 'garage' && Math.hypot(etat.x + 10.85, etat.z - (porte.z + 1.1)) < 1.8;
 function ouvrirPorte(venantDAutrui = false) {
   if (!venantDAutrui) porte.commande = Date.now();       // envoyée aux autres joueurs
   if (porte.ouverte) return;
