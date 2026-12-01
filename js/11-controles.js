@@ -147,7 +147,17 @@ function fermerMenu() {
   capturerSouris();                                     // le clic sur « Jouer » permet de capturer la souris
 }
 let premiereFois = true;
-document.getElementById('btn-jouer').onclick = fermerMenu;
+document.getElementById('btn-jouer').onclick = () => { passerEnPaysage(); fermerMenu(); };
+// Sur téléphone : en appuyant sur Jouer, on passe en plein écran et on bloque l'écran à l'horizontale
+// (ça marche sur Android ; sur iPhone, Safari ne le permet pas : il faut tourner le téléphone soi-même)
+function passerEnPaysage() {
+  if (!matchMedia('(pointer: coarse)').matches) return;
+  const el = document.documentElement, plein = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!document.fullscreenElement && plein) {
+    Promise.resolve(plein.call(el)).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {});
+  }
+}
+document.getElementById('tourner-quand-meme').addEventListener('click', () => document.body.classList.add('portrait-ok'));
 document.getElementById('btn-menu').onclick = ouvrirMenu;
 champSurnom.addEventListener('keydown', e => { if (e.key === 'Enter') fermerMenu(); });
 document.getElementById('btn-reset').onclick = () => {

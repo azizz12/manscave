@@ -281,6 +281,16 @@
   #saut { position: fixed; right: 28px; bottom: 40px; width: 78px; height: 78px; border-radius: 50%; border: 0;
           background: #FFC93C; color: #17324a; font: 700 15px system-ui; box-shadow: 0 4px 12px rgba(0,0,0,.2); display: none; }
   @media (pointer: coarse) { #joy, #saut { display: block; } }
+  /* ---------- Téléphone tenu en hauteur ---------- */
+  #tourner { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(10,14,24,.94); color: #fff; text-align: center;
+    flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; font: 500 15px/1.45 system-ui; }
+  #tourner b { font: 800 22px system-ui; }
+  #tourner button { background: #ffc93c; color: #17324a; border: 0; padding: 12px 22px; border-radius: 12px; font: 800 15px system-ui; }
+  #tourner p { max-width: 300px; opacity: .85; margin: 0 0 8px; }
+  .tourner-icone { font-size: 54px; animation: tourner 2s ease-in-out infinite; }
+  @keyframes tourner { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+  @media (prefers-reduced-motion: reduce) { .tourner-icone { animation: none; } }
+  @media (pointer: coarse) and (orientation: portrait) { body:not(.portrait-ok) #tourner { display: flex; } }
   /* ---------- Commandes tactiles (téléphone) ---------- */
   #pad-voiture, #pad-arme { display: none; }
   #pad-voiture button, #pad-arme button { position: fixed; border: 0; z-index: 3; touch-action: none; user-select: none; -webkit-user-select: none;
