@@ -15,7 +15,8 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;    // rendu « cinéma », couleurs plus riches
 renderer.toneMappingExposure = 1.05;
-document.body.appendChild(renderer.domElement);
+renderer.domElement.id = 'vue3d';                     // (la mini-carte est aussi un canvas : on les distingue)
+document.body.prepend(renderer.domElement);           // en premier : les boutons et le menu se dessinent par-dessus
 
 // Le ciel : une grande sphère avec un dégradé (bleu en haut, orangé à l'horizon)
 const ciel = new THREE.Mesh(
