@@ -87,11 +87,18 @@ document.getElementById('btn-effacer-records').onclick = () => {
   afficherRecords();
 };
 // Qualité graphique : ombres et finesse de l'image
+// Sur téléphone, l'image est calculée au plus à 1,5× la finesse « normale » (au-delà, l'œil ne voit presque pas la différence
+// mais la puce graphique travaille deux fois plus) ; ensuite la résolution s'adapte toute seule pour rester à 60 images/s
+const surTelephone = matchMedia('(pointer: coarse)').matches;
+const finesseMax = () => (reglages.qualite === 'haute' ? Math.min(devicePixelRatio, surTelephone ? 1.5 : 2) : reglages.qualite === 'moyenne' ? 1 : 0.75);
+let finesse = 0;
 function appliquerQualite() {
   const q = reglages.qualite;
-  renderer.setPixelRatio(q === 'haute' ? Math.min(devicePixelRatio, 2) : q === 'moyenne' ? 1 : 0.75);
+  finesse = finesseMax();
+  renderer.setPixelRatio(finesse);
   soleil.castShadow = q !== 'basse';
-  const taille = q === 'haute' ? 2048 : 1024;
+  ciel.material.uniforms.nuages.value = q === 'basse' ? 0 : 1;
+  const taille = q === 'haute' && !surTelephone ? 2048 : 1024;
   if (soleil.shadow.mapSize.x !== taille) { soleil.shadow.mapSize.set(taille, taille); if (soleil.shadow.map) { soleil.shadow.map.dispose(); soleil.shadow.map = null; } }
 }
 // Les touches affichées dans le texte d'aide suivent les réglages

@@ -24,22 +24,22 @@ const ciel = new THREE.Mesh(
   new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { haut: { value: new THREE.Color('#2f5fc4') }, milieu: { value: new THREE.Color('#8fb3e8') },
-                horizon: { value: new THREE.Color(COULEUR_HORIZON) }, temps: { value: 0 },
+                horizon: { value: new THREE.Color(COULEUR_HORIZON) }, temps: { value: 0 }, nuages: { value: 1 },
                 soleilDir: { value: new THREE.Vector3(0.74, 0.5, 0.37).normalize() } },
     vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     // Dégradé du ciel + soleil (disque et halo) + une couche de nuages (bruit) qui avance très lentement
     fragmentShader: `
-      uniform vec3 haut, milieu, horizon, soleilDir; uniform float temps; varying vec3 d;
+      uniform vec3 haut, milieu, horizon, soleilDir; uniform float temps, nuages; varying vec3 d;
       float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float bruit(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
-      float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int k = 0; k < 4; k++) { v += a * bruit(p); p *= 2.1; a *= 0.5; } return v; }
+      float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int k = 0; k < 3; k++) { v += a * bruit(p); p *= 2.1; a *= 0.5; } return v; }
       void main() {
         float h = d.y;
         vec3 c = mix(horizon, milieu, smoothstep(0.0, 0.18, h)); c = mix(c, haut, smoothstep(0.18, 0.7, h));
         float s = max(dot(d, soleilDir), 0.0);
         c += vec3(1.0, 0.75, 0.45) * (pow(s, 8.0) * 0.35 + pow(s, 64.0) * 0.6) + vec3(1.0, 0.95, 0.85) * smoothstep(0.9993, 0.9997, s) * 2.0;
-        if (h > 0.02) {
+        if (h > 0.02 && nuages > 0.5) {                // (pas de nuages en qualité basse)
           vec2 p = d.xz / (h + 0.12) * 1.6 + vec2(temps * 0.006, temps * 0.002);
           float n = smoothstep(0.5, 0.8, fbm(p)) * smoothstep(0.02, 0.2, h);
           vec3 nuage = mix(vec3(1.0, 0.86, 0.75), vec3(1.0), smoothstep(0.05, 0.5, h)) * (0.85 + 0.3 * pow(s, 4.0));

@@ -18,8 +18,7 @@
   /* ---------- Menu ---------- */
   #menu {
     position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px;
-    background: radial-gradient(1200px 600px at 20% 10%, rgba(106,60,255,.35), transparent 60%), rgba(10, 14, 30, .62);
-    backdrop-filter: blur(6px); overflow-y: auto; z-index: 5;
+    background: radial-gradient(1200px 600px at 20% 10%, rgba(106,60,255,.35), transparent 60%), rgba(10, 14, 30, .62); overflow-y: auto; z-index: 5;
   }
   #menu.cache { display: none; }
   .menu-boite {
@@ -311,14 +310,13 @@
   /* ---------- Direction en voiture : volant à l'écran ou inclinaison du téléphone ---------- */
   #volant, #inclinaison, #btn-recentrer { display: none; }
   #volant { position: fixed; left: 22px; bottom: 18px; width: 150px; height: 150px; border-radius: 50%; touch-action: none; z-index: 3;
-    background: rgba(18,22,32,.28); border: 1px solid rgba(255,255,255,.4); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+    background: rgba(18,22,32,.28); border: 1px solid rgba(255,255,255,.4); }
   #volant svg { width: 100%; height: 100%; display: block; }
   #inclinaison { position: fixed; left: 24px; bottom: 34px; width: 160px; height: 10px; border-radius: 5px; z-index: 3;
     background: rgba(18,22,32,.35); border: 1px solid rgba(255,255,255,.4); }
   #inclinaison span { position: absolute; top: -5px; left: 50%; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: #fff; }
   #btn-recentrer { position: fixed; left: 24px; bottom: 58px; height: 36px; padding: 0 14px; border-radius: 12px; z-index: 3;
-    background: rgba(18,22,32,.32); color: #fff; border: 1px solid rgba(255,255,255,.38); font: 700 12px system-ui;
-    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+    background: rgba(18,22,32,.32); color: #fff; border: 1px solid rgba(255,255,255,.38); font: 700 12px system-ui; }
   @media (pointer: coarse) {
     body.en-voiture.dir-volant #volant { display: block; }
     body.en-voiture.dir-inclinaison #inclinaison, body.en-voiture.dir-inclinaison #btn-recentrer { display: block; }
@@ -368,9 +366,8 @@
   /* ---------- Téléphone : boutons « verre » modernes (transparents, une seule couleur, bien lisibles) ---------- */
   @media (pointer: coarse) {
     #saut, #btn-e, #btn-objet, #btn-chat, #btn-vue, #btn-menu, #pad-voiture button, #pad-arme button, #ascenseur, #tourner-quand-meme, #multi {
-      background: rgba(18, 22, 32, .32) !important; color: #fff !important;
+      background: rgba(18, 22, 32, .48) !important; color: #fff !important;
       border: 1px solid rgba(255, 255, 255, .38) !important; box-shadow: 0 6px 20px rgba(0, 0, 0, .22) !important;
-      -webkit-backdrop-filter: blur(10px) saturate(140%); backdrop-filter: blur(10px) saturate(140%);
       font-family: system-ui, -apple-system, sans-serif; font-weight: 700; letter-spacing: .02em;
       text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
     }
@@ -389,7 +386,7 @@
     }
     #pa-viser.actif { background: rgba(255, 255, 255, .85) !important; color: #0b1020 !important; text-shadow: none; }
     /* Le joystick : un anneau de verre et un bouton blanc translucide */
-    #joy { background: rgba(18, 22, 32, .25); border: 1px solid rgba(255, 255, 255, .45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+    #joy { background: rgba(18, 22, 32, .25); border: 1px solid rgba(255, 255, 255, .45); }
     #joy span { background: rgba(255, 255, 255, .78); box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
     /* L'ascenseur : boutons en verre, l'étage actuel en blanc plein */
     #ascenseur .asc-titre { color: rgba(255, 255, 255, .75); }
@@ -402,9 +399,8 @@
 
   /* ---------- Ordinateur aussi : boutons du jeu en verre (même style moderne que sur téléphone) ---------- */
   #btn-menu, #btn-vue, #multi {
-    background: rgba(18, 22, 32, .38) !important; color: #fff !important; border: 1px solid rgba(255, 255, 255, .35) !important;
-    -webkit-backdrop-filter: blur(10px) saturate(140%); backdrop-filter: blur(10px) saturate(140%);
+    background: rgba(18, 22, 32, .52) !important; color: #fff !important; border: 1px solid rgba(255, 255, 255, .35) !important;
     box-shadow: 0 6px 20px rgba(0, 0, 0, .2) !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
   }
   #btn-menu:hover, #btn-vue:hover { background: rgba(255, 255, 255, .22) !important; }
-  #carte, #objet { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, .18); }
+  #carte, #objet { border: 1px solid rgba(255, 255, 255, .18); }

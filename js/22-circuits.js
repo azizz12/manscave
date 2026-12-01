@@ -49,6 +49,7 @@ animations.push(() => {
 // =====================================================================
 appliquerCouleurs();
 appliquerDirection();
+appliquerQualite();
 NB_TOURS = reglages.tours || 3;
 document.getElementById('fps').style.display = reglages.fps !== false ? 'block' : 'none';
 majSurnom();

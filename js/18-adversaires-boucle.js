@@ -546,8 +546,14 @@ function majFps(dtReel) {
   const el = $('fps');
   el.textContent = Math.round(fps) + ' FPS';
   el.className = 'hud' + (fps < 30 ? ' faible' : fps < 50 ? ' moyen' : '');
-  if (!enJeu || reglages.qualiteAuto === false || document.hidden) { mesureFps.lent = 0; return; }
-  mesureFps.lent = fps < 38 ? mesureFps.lent + 0.5 : 0;
+  if (!enJeu || reglages.qualiteAuto === false || document.hidden) { mesureFps.lent = 0; mesureFps.bien = 0; return; }
+  // Résolution dynamique (comme les jeux sur console) : sous 55 images/s, l'image devient un peu moins fine ;
+  // quand tout va bien depuis 3 secondes, elle redevient plus fine. On vise 60 images/s.
+  mesureFps.bien = fps > 58 ? (mesureFps.bien || 0) + 0.5 : 0;
+  if (fps < 55 && finesse > 0.6) { finesse = Math.max(0.6, finesse * (fps < 40 ? 0.8 : 0.9)); renderer.setPixelRatio(finesse); return; }
+  if (mesureFps.bien >= 3 && finesse < finesseMax()) { finesse = Math.min(finesseMax(), finesse * 1.08); renderer.setPixelRatio(finesse); mesureFps.bien = 0; }
+  // Si même l'image la moins fine ne suffit pas : on baisse la qualité (ombres, nuages)
+  mesureFps.lent = fps < 38 && finesse <= 0.61 ? mesureFps.lent + 0.5 : 0;
   if (mesureFps.lent >= 4 && reglages.qualite !== 'basse') {          // 4 secondes de suite sous 38 FPS
     reglages.qualite = reglages.qualite === 'haute' ? 'moyenne' : 'basse';
     appliquerQualite(); sauverReglages();
