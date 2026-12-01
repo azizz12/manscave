@@ -348,3 +348,38 @@
     #hud-arme .arme-mun { font-size: 32px; }
     body.en-voiture #btn-chat { right: 214px; bottom: 30px; }
   }
+
+  /* ---------- Téléphone : boutons « verre » modernes (transparents, une seule couleur, bien lisibles) ---------- */
+  @media (pointer: coarse) {
+    #saut, #btn-e, #btn-objet, #btn-chat, #btn-vue, #btn-menu, #pad-voiture button, #pad-arme button, #ascenseur, #tourner-quand-meme, #multi {
+      background: rgba(18, 22, 32, .32) !important; color: #fff !important;
+      border: 1px solid rgba(255, 255, 255, .38) !important; box-shadow: 0 6px 20px rgba(0, 0, 0, .22) !important;
+      -webkit-backdrop-filter: blur(10px) saturate(140%); backdrop-filter: blur(10px) saturate(140%);
+      font-family: system-ui, -apple-system, sans-serif; font-weight: 700; letter-spacing: .02em;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+    }
+    #saut, #btn-e, #btn-objet, #btn-chat, .pv-rond, #pa-tir { border-radius: 50% !important; }
+    #saut { font-size: 14px; }
+    #btn-e, #btn-objet, #btn-chat, .pv-rond { font-size: 11px !important; }
+    /* Les pédales : même verre, un simple trait de couleur en bas pour les reconnaître d'un coup d'œil */
+    .pv-pedale { border-radius: 22px !important; font-size: 16px !important; letter-spacing: .08em !important; }
+    .pv-pedale small { font-weight: 500; letter-spacing: 0; opacity: .75; }
+    #pv-gaz { box-shadow: inset 0 -4px 0 rgba(80, 230, 150, .85), 0 6px 20px rgba(0, 0, 0, .22) !important; }
+    #pv-frein { box-shadow: inset 0 -4px 0 rgba(255, 110, 110, .85), 0 6px 20px rgba(0, 0, 0, .22) !important; }
+    #pa-tir { box-shadow: inset 0 0 0 2px rgba(255, 110, 110, .7), 0 6px 20px rgba(0, 0, 0, .22) !important; }
+    /* Appuyé : le verre s'éclaire */
+    #pad-voiture button.appuye, #pad-arme button.appuye, #saut:active, #btn-e:active, #btn-objet:active, #btn-chat:active {
+      background: rgba(255, 255, 255, .34) !important; transform: scale(.94); filter: none;
+    }
+    #pa-viser.actif { background: rgba(255, 255, 255, .85) !important; color: #0b1020 !important; text-shadow: none; }
+    /* Le joystick : un anneau de verre et un bouton blanc translucide */
+    #joy { background: rgba(18, 22, 32, .25); border: 1px solid rgba(255, 255, 255, .45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+    #joy span { background: rgba(255, 255, 255, .78); box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+    /* L'ascenseur : boutons en verre, l'étage actuel en blanc plein */
+    #ascenseur .asc-titre { color: rgba(255, 255, 255, .75); }
+    #ascenseur button { background: rgba(255, 255, 255, .08) !important; border: 1px solid rgba(255, 255, 255, .35) !important; color: #fff !important; box-shadow: none !important; }
+    #ascenseur button.actif { background: rgba(255, 255, 255, .85) !important; color: #0b1020 !important; }
+    #ascenseur button small { color: rgba(255, 255, 255, .7) !important; }
+    #ascenseur button.actif small { color: #0b1020 !important; }
+      #multi { font-size: 12px; font-weight: 600; }
+  }
