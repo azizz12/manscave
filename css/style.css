@@ -436,3 +436,11 @@
     #pv-fm small { font: 800 7.5px system-ui; letter-spacing: .04em; opacity: .85; }
     #pad-voiture #pv-fm.appuye { background: rgba(255, 90, 95, .45) !important; }
   }
+
+  /* ---------- Éclat de couleur quand on prend (ou utilise) un objet ---------- */
+  #flash-objet { position: fixed; inset: 0; pointer-events: none; z-index: 2; opacity: 0;
+    background: radial-gradient(ellipse at center, transparent 55%, color-mix(in srgb, var(--c, #fff) 55%, transparent) 85%, var(--c, #fff) 115%); }
+  #flash-objet.recu { animation: flashObjet .9s ease-out; }
+  #flash-objet.utilise { animation: flashObjet .45s ease-out; }
+  @keyframes flashObjet { 0% { opacity: 0; } 18% { opacity: .9; } 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #flash-objet.recu, #flash-objet.utilise { animation-duration: .3s; } }

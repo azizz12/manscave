@@ -252,28 +252,13 @@ const bulleJoueur = bulleBouclier();
 const projectiles = [];                                 // missiles et mines sur la piste
 
 // Les grands titres quand on ramasse ou qu'on utilise un objet
-const BANNIERES = {
-  missile: { titre: 'READY TO FIRE', astuce: 'Missile armé · vise la voiture devant toi et appuie sur [F]', tir: 'MISSILE AWAY!' },
-  mine: { titre: 'MINE ARMED', astuce: 'Pose-la juste avant un virage avec [F] : ceux qui suivent vont la prendre', tir: 'MINE DROPPED' },
-  bouclier: { titre: 'SHIELD READY', astuce: 'Garde-le et active-le avec [F] quand un missile arrive sur toi', tir: 'SHIELD ON' },
-  turbo: { titre: 'BOOST READY', astuce: 'Garde-le pour une ligne droite ou une sortie de virage · [F]', tir: 'BOOST!' },
-};
+// Prendre ou utiliser un objet : pas de texte, juste un éclat de couleur sur les bords de l'écran (à la couleur de l'objet)
 function banniereObjet(type, utilise) {
-  const b = BANNIERES[type]; if (!b) return;
-  const el = $('banniere');
+  if (!OBJETS[type]) return;
+  const el = $('flash-objet');
   el.style.setProperty('--c', OBJETS[type].couleur);
-  el.querySelector('.b-titre').textContent = utilise ? b.tir : b.titre;
-  const astuce = el.querySelector('.b-astuce');
-  astuce.style.display = utilise ? 'none' : 'inline-block';
-  astuce.textContent = '';
-  // on construit l'astuce sans innerHTML : le texte reste du texte, et la touche est dans une étiquette <kbd>
-  const morceaux = b.astuce.split('[F]');
-  morceaux.forEach((m, k) => {
-    astuce.append(document.createTextNode(m));
-    if (k < morceaux.length - 1) { const kb = document.createElement('kbd'); kb.textContent = nomTouche(reglages.touches.utiliser); astuce.append(kb); }
-  });
-  el.classList.remove('montre', 'court'); void el.offsetWidth;
-  el.classList.add(utilise ? 'court' : 'montre');
+  el.classList.remove('recu', 'utilise'); void el.offsetWidth;
+  el.classList.add(utilise ? 'utilise' : 'recu');
 }
 // Les icônes des objets (petits dessins vectoriels, blancs sur la couleur de l'objet)
 const ICONES_OBJETS = {
