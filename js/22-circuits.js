@@ -54,8 +54,16 @@ majSurnom();
 ouvrirMenu();
 boucle();
 
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
+// La taille de l'écran : on suit les changements (fenêtre, rotation du téléphone, plein écran).
+// Sur iPhone, la taille arrive parfois APRÈS l'événement de rotation : on revérifie un peu plus tard, et à chaque seconde.
+function ajusterEcran() {
+  const l = document.documentElement.clientWidth || innerWidth, h = document.documentElement.clientHeight || innerHeight;
+  const toile = renderer.domElement;
+  if (toile.clientWidth === l && toile.clientHeight === h && Math.abs(camera.aspect - l / h) < 1e-3) return;
+  camera.aspect = l / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
+  renderer.setSize(l, h);
+}
+for (const ev of ['resize', 'orientationchange', 'fullscreenchange', 'pageshow']) addEventListener(ev, () => { ajusterEcran(); setTimeout(ajusterEcran, 250); setTimeout(ajusterEcran, 800); });
+if (window.visualViewport) visualViewport.addEventListener('resize', ajusterEcran);
+setInterval(ajusterEcran, 1000);
